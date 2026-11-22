@@ -1,0 +1,3 @@
+Motions (arquivos .mp4/.webm) organizados por evento: motions/<slug-do-evento>/<id>.mp4
+Cadastre cada peça no bloco "motions" de assets/js/dados.js.
+Não gerar capas a partir dos vídeos: a galeria exibe o próprio motion.

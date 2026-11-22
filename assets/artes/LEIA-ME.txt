@@ -1,0 +1,3 @@
+Artes e banners oficiais (posts, peças gráficas, backdrops).
+Não colocar aqui fotografias de eventos, frames de vídeo ou motions.
+Depois de adicionar, cadastre a arte em assets/js/dados.js (bloco "imagens" ou "artes").
