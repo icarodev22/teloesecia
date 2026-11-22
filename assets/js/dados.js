@@ -78,17 +78,21 @@ window.TC = {
     "conexao-fuiali-3a-edicao": { nome: "Conexão Fuiali", complemento: "3ª edição" },
     "congresso-apaes-pe-3": { nome: "3º Congresso Estadual das APAEs/PE", complemento: "" },
     "corrida-pink-2026-granado": { nome: "Corrida Pink 2026", complemento: "Granado" },
-    "evento-nao-identificado-a": { nome: null, complemento: "" },
+    "evento-nao-identificado-a": { nome: "ENESCAP 2026", complemento: "" },   // nome confirmado em 22/11
     // transcritos das peças visíveis nos vídeos recebidos (painel, backdrop e portal de entrada)
     "innovation-meeting-br": { nome: "Innovation Meeting BR", complemento: "" },
     "workshop-lkcursos-4a-edicao": { nome: "International Workshop LKcursos", complemento: "4ª edição" },
-    "cpiis-2": { nome: "II Congresso Pernambucano de Inovação & Integração em Saúde", complemento: "CPIIS" }
+    "cpiis-2": { nome: "II Congresso Pernambucano de Inovação & Integração em Saúde", complemento: "CPIIS" },
+    // lote de fotografias recebido em 22/11 — nomes transcritos dos painéis visíveis nas fotos
+    "summit-mv-2025": { nome: "Summit MV 2025", complemento: "Mercado e Cliente" },
+    // as fotos mostram "CPIIS · Congresso Pernambucano de Inovação & Integração em Saúde", sem número
+    // de edição. Se for a mesma edição do vídeo (II), troque o evento das fotos para "cpiis-2".
+    "cpiis": { nome: "Congresso Pernambucano de Inovação & Integração em Saúde", complemento: "CPIIS" }
   },
 
   /*
    * FOTOGRAFIAS — registros reais, cada uma vinculada ao seu evento.
-   * Com 10 fotos disponíveis e a regra de não repetir, 5 ficam na galeria e
-   * 5 ocupam as posições fixas (hero, história, soluções, contato).
+   * Cada foto ocupa uma única posição (campo "uso"). Galeria: 11 fotos de 5 eventos.
    */
   fotos: [
     { id: "mul-569810158", tipo: "fotografia", evento: "multiverso-verisure-2025", uso: "galeria", ordem: 1,
@@ -111,14 +115,42 @@ window.TC = {
       w: 1080, h: 720, larguras: [480, 960, 1080], cor: "#807c74", alt: "Palco com poltronas e telas de projeção da Conexão Fuiali" },
     { id: "con-580729848", tipo: "fotografia", evento: "conexao-fuiali-3a-edicao", uso: "galeria", ordem: 2,
       w: 1080, h: 721, larguras: [480, 960, 1080], cor: "#909da3", alt: "Mesa com prisma de identificação, taça e kit do participante" },
-    { id: "con-580649572", tipo: "fotografia", evento: "conexao-fuiali-3a-edicao", uso: "contato", ordem: 1,
+    // substituída na seção Contato em 22/11 — fica cadastrada, fora do site público
+    { id: "con-580649572", tipo: "fotografia", evento: "conexao-fuiali-3a-edicao", uso: "reserva", ordem: 1,
       w: 1080, h: 720, larguras: [480, 960, 1080], cor: "#796d6a", alt: "Auditório preparado com cadeiras e materiais sobre os assentos" },
 
-    /* retratos dos sócios (institucionais, sem evento) — arquivos originais preservados */
-    { id: "socio-01", tipo: "fotografia", evento: null, pasta: "assets/fotos/institucional/socios", uso: "socio", ordem: 1,
-      w: 941, h: 1254, larguras: [480, 941], cor: "#7f5949", alt: "Shirley Florencio Resende, CEO da Telões & Cia", posicao: "50% 35%" },
-    { id: "socio-02", tipo: "fotografia", evento: null, pasta: "assets/fotos/institucional/socios", uso: "socio", ordem: 2,
-      w: 878, h: 1171, larguras: [480, 878], cor: "#403839", alt: "Ruy Fernandes Nogueira, COO da Telões & Cia", posicao: "50% 30%" }
+    /* lote recebido em 22/11 — originais preservados em <pasta>/originais/ com o nome de origem.
+       Summit MV: a pedido, só a foto do salão verde (475439100) e a do corredor ficam na galeria; as outras duas vão para reserva. */
+    { id: "sum-475634509", tipo: "fotografia", evento: "summit-mv-2025", uso: "reserva", ordem: 1,
+      w: 1440, h: 1080, larguras: [480, 960, 1440], cor: "#503c8e", alt: "Plenária montada com telões laterais, painel do Summit MV e poltronas no palco" },
+    { id: "sum-475439100", tipo: "fotografia", evento: "summit-mv-2025", uso: "galeria", ordem: 2,
+      w: 960, h: 720, larguras: [480, 960], cor: "#3d6457", alt: "Salão com mesas redondas, iluminação cênica no teto e telões do Summit MV" },
+    { id: "sum-475280512", tipo: "fotografia", evento: "summit-mv-2025", uso: "reserva", ordem: 3,
+      w: 960, h: 720, larguras: [480, 960], cor: "#595060", alt: "Mesas e palco com painel do Summit MV 2025 Mercado e Cliente" },
+    { id: "sum-475695508", tipo: "fotografia", evento: "summit-mv-2025", uso: "galeria", ordem: 4,
+      w: 960, h: 720, larguras: [480, 960], cor: "#71605e", alt: "Corredor de acesso à plenária com painéis de comunicação visual e iluminação de piso" },
+    { id: "cpi-584401758", tipo: "fotografia", evento: "cpiis", uso: "galeria", ordem: 1,
+      w: 1080, h: 1350, larguras: [480, 960, 1080], cor: "#4c4e73", alt: "Palestrante diante do painel do CPIIS com o público em primeiro plano" },
+    { id: "cpi-588998513", tipo: "fotografia", evento: "cpiis", uso: "galeria", ordem: 2,
+      w: 1080, h: 1350, larguras: [480, 960, 1080], cor: "#1f3c81", alt: "Palestrante no palco com painel de LED do CPIIS e tela de apresentação" },
+
+    /* imagem institucional de apoio (sem evento identificado na foto) — usada só em Soluções,
+       sem nome de evento. Veio no mesmo lote das fotos do CPIIS; confirmar o evento. */
+    { id: "apoio-588916161", tipo: "fotografia", evento: null, pasta: "assets/fotos/institucional/apoio", uso: "solucao:estruturas", ordem: 1,
+      w: 1080, h: 1350, larguras: [480, 960, 1080], cor: "#7a74a0", alt: "", apoio: true },
+
+    /* fotografia da seção Contato (enviada em 22/11). Exibida sem nome de evento.
+       A faixa do Instagram gravada embaixo foi removida por recorte; original intacto em contato/originais/ */
+    { id: "contato-705976139", tipo: "fotografia", evento: null, pasta: "assets/fotos/institucional/contato", uso: "contato", ordem: 1,
+      w: 1122, h: 1205, larguras: [480, 960, 1122], cor: "#231850", posicao: "15% 60%",
+      alt: "Salão preparado com mesas, cadeiras, painel de LED lateral e iluminação cênica em azul e vermelho" },
+
+    /* retratos dos sócios (institucionais, sem evento) — originais em socios/originais/
+       enquadramento: object-position e ampliação interna (o box mostra o retrato do busto para cima) */
+    { id: "socio-shirley", tipo: "fotografia", evento: null, pasta: "assets/fotos/institucional/socios", uso: "socio", ordem: 1,
+      w: 1122, h: 1402, larguras: [480, 960, 1122], cor: "#686977", alt: "Shirley Florencio Resende, CEO da Telões & Cia", posicao: "50% 0%", zoom: 1.5 },
+    { id: "socio-ruy", tipo: "fotografia", evento: null, pasta: "assets/fotos/institucional/socios", uso: "socio", ordem: 2,
+      w: 1086, h: 1448, larguras: [480, 960, 1086], cor: "#493e3f", alt: "Ruy Fernandes Nogueira, COO da Telões & Cia", posicao: "50% 0%", zoom: 1.45 }
   ],
 
   /*
@@ -179,8 +211,7 @@ window.TC = {
      * Marco institucional (editável). Texto oficial: "Mais de 20.000 eventos pelo Brasil".
      * O "+" é exibido junto ao número; mantenha "Mais de" para não afirmar um número exato.
      */
-    marco: { antes: "Mais de", numero: "20.000", depois: "eventos pelo", destaque: "Brasil" },
-    loopVideo: true                  // vídeo de bastidores em loop silencioso
+    marco: { antes: "Mais de", numero: "20.000", depois: "eventos pelo", destaque: "Brasil" }
   },
 
   /*
@@ -189,19 +220,17 @@ window.TC = {
    * foto: id da fotografia com uso "socio".
    */
   socios: [
-    { foto: "socio-01", nome: "Shirley Florencio Resende", cargo: "CEO" },
-    { foto: "socio-02", nome: "Ruy Fernandes Nogueira", cargo: "COO" }
+    { foto: "socio-shirley", nome: "Shirley Florencio Resende", cargo: "CEO" },
+    { foto: "socio-ruy", nome: "Ruy Fernandes Nogueira", cargo: "COO" }
   ],
 
-  /* INSTITUCIONAL — vídeo de bastidores (somente no Hero) */
-  bastidores: {
-    id: "bastidores", pasta: "assets/videos/institucional", w: 720, h: 1280, duracao: 31.7
-  },
 
   /*
    * SOLUÇÕES — lista a validar com a empresa.
    * A foto de cada grupo é a fotografia/arte cadastrada com uso "solucao:<id>".
-   * Grupo sem imagem própria recebe uma composição tipográfica (sem foto emprestada).
+   * Sem foto específica, o grupo pode receber uma fotografia real ainda não usada no site,
+   * marcada com apoio: true (imagem institucional de apoio, sem nome de evento).
+   * Sem nenhuma foto disponível, o grupo mostra uma composição neutra.
    */
   solucoes: [
     /*

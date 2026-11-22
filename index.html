@@ -104,15 +104,6 @@
         <div class="stage__shade" aria-hidden="true"></div>
         <i class="stage__flash" aria-hidden="true"></i>
         <p class="stage__credit" id="stage-credit"></p>
-        <figure class="win" id="stage-win" aria-label="Vídeo de bastidores da equipe T&amp;C">
-          <i class="win__edge" aria-hidden="true"></i>
-          <video class="win__v" id="stage-video" muted playsinline loop preload="none" aria-label="Bastidores da equipe Telões &amp; Cia"></video>
-          <figcaption class="win__bar">
-            <span class="win__lbl">Bastidores</span>
-            <button class="win__b" type="button" id="win-play" aria-label="Pausar vídeo"></button>
-            <button class="win__b" type="button" id="win-som" aria-label="Ativar som"></button>
-          </figcaption>
-        </figure>
       </div>
     </div>
   </section>
@@ -124,12 +115,10 @@
       <div class="about__txt">
         <h2 id="about-t" class="h2" data-r="title">Planejamento é trabalho de equipe.</h2>
         <div class="about__body" data-r="up" data-slot="historia"></div>
-        <nav class="about__links" data-r="up" id="about-links" aria-label="Ver o trabalho"></nav>
+        <div class="socios" id="socios-bloco" role="group" aria-label="Sócios">
+          <div class="socios__row" id="socios" data-r="up"></div>
+        </div>
       </div>
-    </div>
-    <div class="socios wrap" id="socios-bloco" aria-labelledby="socios-t">
-      <h3 id="socios-t" class="h-quiet socios__t" data-r="up">Sócios</h3>
-      <div class="socios__row" id="socios" data-r="up"></div>
     </div>
   </section>
 
@@ -152,7 +141,6 @@
         <div class="works__track" id="works-track">
           <div class="works__lead">
             <h2 id="works-t" class="h2">Produções realizadas</h2>
-            <p class="works__count" id="works-count"></p>
           </div>
         </div>
       </div>
@@ -191,12 +179,19 @@
       </div>
       <figure class="ct__foto" id="ct-foto" data-r="mask"></figure>
     </div>
-    <footer class="wrap ft">
-      <span>© <span id="ano"></span> Grupo Telões &amp; Cia</span>
-      <a class="lnk" href="#apresentacao">Apresentação comercial</a>
-    </footer>
   </section>
 </main>
+
+<!-- RODAPÉ — encerramento institucional (o WhatsApp fica só na seção Contato) -->
+<footer class="ft">
+  <div class="wrap ft__in">
+    <a class="ft__logo" href="#inicio" aria-label="Grupo Telões &amp; Cia — voltar ao início">
+      <img src="assets/identidade/tc-assinatura-branca.png" alt="" width="676" height="335" loading="lazy" decoding="async">
+    </a>
+    <p class="ft__links" id="ft-links"></p>
+    <p class="ft__copy">© <span id="ano">2026</span> Grupo Telões &amp; Cia</p>
+  </div>
+</footer>
 
 <!-- VISUALIZAÇÃO DE PRODUÇÃO (fotos de um evento) -->
 <div class="vw" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vw-ev" hidden>

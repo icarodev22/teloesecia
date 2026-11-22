@@ -38,7 +38,7 @@
     TC.galeria.forEach(function (f) { if (!fotoPor[f.evento]) { fotoPor[f.evento] = []; evs.push(f.evento); } fotoPor[f.evento].push(f); });
     var data = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
     var cliente = ''; try { cliente = localStorage.getItem('tc-apres-cliente') || ''; } catch (e) {}
-    var H = TC.hero || {}, b = TC.bastidores, mk = H.marco || {};
+    var H = TC.hero || {}, mk = H.marco || {};
 
     // 1 · capa — fotografia real + marco institucional
     html.push('<section class="sl" aria-label="Capa">' +
@@ -110,7 +110,7 @@
             '<a href="#' + rota + '/' + it.id + '" data-print-href="' + esc(linkVideo(rota, it.id)) + '" style="font-size:18px;font-weight:500;color:#fff;text-decoration:underline;text-underline-offset:6px">Assistir →</a></li>';
         }).join('') + '</ol>';
         var canal = TC.siteUrl ? '' :
-          '<div style="' + box(1320, 90, 200) + 'text-align:right"><div class="sl__qr" style="margin-left:auto"><img src="assets/qr/instagram.svg" alt="QR code do Instagram"></div>' +
+          '<div class="sl__so-pdf" style="' + box(1320, 90, 200) + 'text-align:right"><div class="sl__qr" style="margin-left:auto"><img src="assets/qr/instagram.svg" alt="QR code do Instagram"></div>' +
           '<p style="margin-top:10px;font-size:15px;color:#a3acbd">Instagram @' + esc(TC.contato.instagram) + '</p></div>';
         html.push('<section class="sl" aria-label="' + titulo + '">' +
           '<h2 class="sl__h sl__h--s" style="' + box(80, 100, 1000) + '">' + titulo + '</h2>' +
@@ -133,9 +133,10 @@
     html.push('<section class="sl" aria-label="Contato" style="background:linear-gradient(170deg,#06090f 0%,#081436 35%,#0c2a7a 70%,#1d4ed0 100%)">' +
       '<img src="' + LOGO + '" alt="T&amp;C" style="' + box(80, 100, 170, 0, 'height:auto;border-radius:0') + '">' +
       '<h2 class="sl__h" style="' + box(80, 290, 860, 0, 'font-size:72px') + '">' + esc(c.chamada || 'Solicite seu orçamento') + '</h2>' + linhas +
-      foto(TC.porUso('contato')[0], 1010, 80, 510, 560, 24) +
-      '<div class="sl__qr" style="' + box(1010, 680, 130, 130) + '"><img src="assets/qr/' + qrc + '.svg" alt="QR code de contato"></div>' +
-      '<p class="sl__s" style="' + box(1160, 720, 360, 0, 'font-size:17px;color:rgba(255,255,255,.8)') + '">' + (c.whatsapp ? 'Aponte a câmera para abrir o WhatsApp.' : 'Aponte a câmera para abrir o Instagram.') + '</p>' +
+      foto(TC.porUso('contato')[0], 1010, 80, 510, 560, 24).replace('<img ', '<img class="sl__ct-foto" ') +
+      // QR codes: somente no PDF (classe sl__so-pdf). Na tela, a foto ocupa a altura toda.
+      '<div class="sl__qr sl__so-pdf" style="' + box(1010, 680, 130, 130) + '"><img src="assets/qr/' + qrc + '.svg" alt="QR code de contato"></div>' +
+      '<p class="sl__s sl__so-pdf" style="' + box(1160, 720, 360, 0, 'font-size:17px;color:rgba(255,255,255,.8)') + '">' + (c.whatsapp ? 'Aponte a câmera para abrir o WhatsApp.' : 'Aponte a câmera para abrir o Instagram.') + '</p>' +
       '</section>');
 
     deck.innerHTML = html.join('');

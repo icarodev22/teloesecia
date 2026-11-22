@@ -18,7 +18,11 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
 
 (async () => {
   const browser = await chromium.launch();
-  const semSuave = (c) => c.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.scrollBehavior = 'auto'; }));
+  // máquina de teste com 2 núcleos ativaria o modo "lite"; simula um computador comum para testar a galeria horizontal
+  const semSuave = (c) => c.addInitScript(() => {
+    try { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 }); } catch (e) {}
+    document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.scrollBehavior = 'auto'; });
+  });
 
   /* ================= DESKTOP ================= */
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -55,21 +59,10 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
   const marco = await p.evaluate(() => document.getElementById('stage-t').textContent.replace(/\s+/g, ' ').trim());
   ok('Hero: marco com a qualificação oficial', /^Mais de 20\.000\+? eventos pelo Brasil\.$/.test(marco), marco);
   await espera(300);
-  const hero = await p.evaluate(() => { const v = document.getElementById('stage-video'), r = v.getBoundingClientRect(); return { t: v.currentTime, paused: v.paused, muted: v.muted, loop: v.loop, vis: r.top >= 0 && r.bottom <= innerHeight && r.width > 100 }; });
-  ok('Hero: bastidores visível na primeira tela', hero.vis);
-  ok('Hero: reprodução automática silenciosa em loop', !hero.paused && hero.t > 0.3 && hero.muted && hero.loop, JSON.stringify(hero));
-  await p.mouse.move(1300, 450); await espera(900);
-  const wsDir = await p.evaluate(() => parseFloat(document.getElementById('stage-win').style.getPropertyValue('--ws')));
-  await p.mouse.move(200, 450); await espera(900);
-  const wsEsq = await p.evaluate(() => parseFloat(document.getElementById('stage-win').style.getPropertyValue('--ws')));
-  ok('Hero: cursor revela a janela de vídeo (interpolado e limitado)', wsDir > wsEsq && wsDir <= 1.03, wsEsq.toFixed(3) + ' → ' + wsDir.toFixed(3));
+  const hero = await p.evaluate(() => ({ videos: document.querySelectorAll('.stage video, #stage-win').length, rede: performance.getEntriesByType('resource').filter((r) => /bastidores|\.mp4/.test(r.name)).length }));
+  ok('Hero: sem vídeo (nenhum elemento, nenhum download de vídeo ao abrir a página)', hero.videos === 0 && hero.rede === 0, JSON.stringify(hero));
+  ok('Hero: nenhum vídeo tocando na página', await p.evaluate(() => [...document.querySelectorAll('video')].every((v) => v.paused)));
   await shot(p, '02-hero');
-  await p.click('#win-som'); await espera(200);
-  ok('Hero: botão ativa o som', !(await p.evaluate(() => document.getElementById('stage-video').muted)));
-  await p.click('#win-som');
-  await p.click('#win-play'); await espera(200);
-  ok('Hero: play/pause', await p.evaluate(() => document.getElementById('stage-video').paused));
-  await p.click('#win-play');
   await p.evaluate(() => scrollTo(0, innerHeight * 0.3)); await espera(500);
   const tr = await p.evaluate(() => getComputedStyle(document.getElementById('stage-frame')).getPropertyValue('--it'));
   ok('Hero: recorte se expande na rolagem', parseFloat(tr) < 76, '--it ' + tr);
@@ -96,14 +89,12 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
   const sep = await p.evaluate(() => ({
     videoEmProducoes: document.querySelectorAll('#producoes video').length,
     fotoEmVideos: document.querySelectorAll('#videos .wk__ph').length,
-    bastidoresFora: [...document.querySelectorAll('video')].filter((v) => /bastidores/.test(v.getAttribute('src') || '') && !v.closest('#inicio')).length,
     imagensDeVideo: [...document.querySelectorAll('img')].filter((i) => /-capa\.jpg|-mini\.jpg|equipe\//.test(i.src)).length + [...document.querySelectorAll('video[poster]')].length,
     eventos: document.querySelectorAll('.wk').length, fotos: document.querySelectorAll('.wk__ph').length,
     equipe: document.querySelectorAll('.about figure img').length,
   }));
   ok('Separação: Produções só com fotos', sep.videoEmProducoes === 0);
   ok('Separação: Vídeos sem fotos', sep.fotoEmVideos === 0);
-  ok('Bastidores não se repete fora do Hero', sep.bastidoresFora === 0);
   ok('Nenhuma imagem/poster extraído de vídeo no site', sep.imagensDeVideo === 0, String(sep.imagensDeVideo));
   const gal = await p.evaluate(() => ({ cadastradas: window.TC.galeria.length, eventos: new Set(window.TC.galeria.map((f) => f.evento)).size }));
   ok('Produções: galeria = fotos com uso "galeria", agrupadas por evento', sep.fotos === gal.cadastradas && sep.eventos === gal.eventos, JSON.stringify([sep, gal]));
@@ -123,10 +114,19 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
   ok('Nossa História: fotos dos espaços fixos sem nome de evento', await p.evaluate(() => document.querySelectorAll('.about img').length >= 1 && !/Verisure|Pharmapele|Fuiali/.test(document.getElementById('sobre').textContent)));
 
   // sócios
-  const soc = await p.evaluate(() => { const bx = [...document.querySelectorAll('.socio')].map((n) => n.getBoundingClientRect()); return { n: bx.length, larg: bx.every((r) => r.width >= 255 && r.width <= 300), linha: bx.every((r) => Math.abs(r.top - bx[0].top) < 1 && Math.abs(r.height - bx[0].height) < 1), centro: Math.abs((bx[0].left + bx[bx.length - 1].right) / 2 - innerWidth / 2) < 2 }; });
-  ok('Sócios: dois boxes compactos, mesma linha e centralizados', soc.n === 2 && soc.larg && soc.linha && soc.centro, JSON.stringify(soc));
+  const soc = await p.evaluate(() => {
+    const bx = [...document.querySelectorAll('.socio')].map((n) => n.getBoundingClientRect()), col = document.querySelector('.socios').getBoundingClientRect(), txt = document.querySelector('.about__body').getBoundingClientRect();
+    return { n: bx.length, larg: bx.every((r) => r.width >= 160 && r.width <= 190), prop: bx.every((r) => Math.abs(r.width / r.height - 0.8) < 0.01), linha: bx.every((r) => Math.abs(r.top - bx[0].top) < 1 && Math.abs(r.height - bx[0].height) < 1),
+      centro: Math.abs((bx[0].left + bx[bx.length - 1].right) / 2 - (col.left + col.right) / 2) < 2, dentroDaColuna: bx.every((r) => r.left >= col.left - 1 && r.right <= col.right + 1), abaixoDoTexto: bx[0].top > txt.bottom,
+      naColunaDoTexto: !!document.querySelector('.about__txt #socios'), umaVez: document.querySelectorAll('#socios').length === 1 && document.querySelectorAll('.socio').length === 2 };
+  });
+  ok('Sócios: dois boxes 4:5 de 160–190 px, lado a lado, centralizados na coluna direita, abaixo do texto', soc.n === 2 && soc.larg && soc.prop && soc.linha && soc.centro && soc.dentroDaColuna && soc.abaixoDoTexto && soc.naColunaDoTexto && soc.umaVez, JSON.stringify(soc));
+  ok('Sobre: links "Produções realizadas" e "Vídeos de eventos" removidos (sem setas e contadores)', await p.evaluate(() => !document.getElementById('about-links') && !document.querySelector('#sobre .arw') && !/eventos$/m.test(document.querySelector('.about__txt').innerText) && !!document.querySelector('.hd__nav a[href="#producoes"]') && !!document.querySelector('.hd__nav a[href="#videos"]')));
+  await p.hover('.socio'); await espera(500);
+  const hov = await p.evaluate(() => { const b = document.querySelector('.socio'), r0 = b.getBoundingClientRect(); return { cargo: getComputedStyle(b.querySelector('.socio__cargo')).opacity, nome: getComputedStyle(b.querySelector('.socio__nome')).opacity, w: r0.width }; });
+  ok('Sócios: hover revela o cargo sem aumentar o box', hov.cargo === '1' && hov.nome === '1' && hov.w <= 190, JSON.stringify(hov));
   const socd = await p.evaluate(() => [...document.querySelectorAll('.socio')].map((b) => ({ nome: b.querySelector('.socio__nome').textContent, cargo: b.querySelector('.socio__cargo').textContent, foto: b.querySelector('img').getAttribute('src').split('/').pop() })));
-  ok('Sócios: Shirley Florencio Resende (CEO) e Ruy Fernandes Nogueira (COO), cada um com sua foto', /Shirley.*CEO.*socio-01.*Ruy.*COO.*socio-02/.test(JSON.stringify(socd)), JSON.stringify(socd));
+  ok('Sócios: Shirley Florencio Resende (CEO) e Ruy Fernandes Nogueira (COO), cada um com sua foto', /Shirley.*CEO.*socio-shirley.*Ruy.*COO.*socio-ruy/.test(JSON.stringify(socd)), JSON.stringify(socd));
   // soluções
   await p.evaluate(() => document.getElementById('solucoes').scrollIntoView()); await espera(800);
   const src1 = await p.evaluate(() => document.querySelector('#svc-media img:last-child').src);
@@ -138,7 +138,9 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
   ok('Soluções: contato recebe o serviço escolhido', /Cenografia e stands/.test(await p.textContent('#ct-svc')));
   await p.evaluate(() => document.getElementById('solucoes').scrollIntoView()); await espera(400);
   await p.click('#svc-4'); await espera(900);
-  ok('Soluções: grupo sem foto real não usa foto de outro serviço', await p.evaluate(() => !!document.querySelector('#svc-media .svc__type:last-child') && !document.querySelector('#svc-media img:last-child:not(.svc__type-logo)')));
+  ok('Soluções: grupo sem foto disponível mostra composição neutra (sem repetir foto)', await p.evaluate(() => !!document.querySelector('#svc-media .svc__type:last-child') && !document.querySelector('#svc-media img:last-child:not(.svc__type-logo)')));
+  await p.click('#svc-1'); await espera(1000);
+  ok('Soluções: Estruturas com fotografia real de apoio, sem nome de evento', await p.evaluate(() => { const i = document.querySelector('#svc-media > img:last-child'); return !!i && /apoio-/.test(i.src) && !/Verisure|Pharmapele|Fuiali|Summit|CPIIS/.test(document.getElementById('solucoes').textContent); }));
   const ctd = await p.evaluate(() => ({
     wa: (document.querySelector('#ct-acts a.cta') || {}).href || '',
     mail: (document.querySelector('#ct-acts a[href^="mailto:"]') || {}).href || '',
@@ -147,6 +149,9 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
   }));
   ok('Contato: WhatsApp (81) 9 8279-2866 com mensagem de orçamento e e-mail comercial', /wa\.me\/5581982792866\?text=.*or%C3%A7amento/.test(ctd.wa) && /mailto:comercial@teloesecia\.com\.br/.test(ctd.mail), JSON.stringify(ctd));
   ok('Contato: cada dado uma vez e nenhum texto sobre a fotografia', ctd.nWa === 1 && ctd.nMail === 1 && !ctd.sobre, JSON.stringify(ctd));
+  const ft = await p.evaluate(() => { const f = document.querySelector('body > footer.ft'); return f && { logo: !!f.querySelector('.ft__logo img[src*="identidade"]'), ig: !!f.querySelector('a[href="https://www.instagram.com/teloeseciaoficial/"]'), mail: !!f.querySelector('a[href="mailto:comercial@teloesecia.com.br"]'), copy: /© 20\d\d Grupo Telões & Cia/.test(f.textContent), tel: /8279|wa\.me/.test(f.innerHTML), alt: f.getBoundingClientRect().height }; });
+  ok('Rodapé: logo, Instagram, e-mail e copyright, sem telefone, compacto', ft && ft.logo && ft.ig && ft.mail && ft.copy && !ft.tel && ft.alt < 140, JSON.stringify(ft));
+  ok('Nenhum QR Code no site ao vivo', await p.evaluate(() => ![...document.querySelectorAll('img')].some((i) => /assets\/qr\//.test(i.getAttribute('src') || '') && i.getClientRects().length)));
   ok('Contato: site institucional e Instagram oficiais', await p.evaluate(() => !!document.querySelector('#ct-acts a[href="https://www.teloesecia.com.br/"]') && !!document.querySelector('#ct-acts a[href*="instagram.com/teloeseciaoficial"]')));
 
   // galeria horizontal
@@ -186,16 +191,27 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
   ok('Vídeos: antes do play só metadados (o próprio vídeo, sem capa gerada)', await p.evaluate(() => { const v = document.querySelector('#reel video'); return v.preload === 'metadata' && !v.poster; }));
   const prop = await p.evaluate(() => { const r = document.querySelector('#reel .pl').getBoundingClientRect(); return { r: r.width / r.height, h: r.height }; });
   ok('Vídeos: player vertical na proporção 9:16', Math.abs(prop.r - 9 / 16) < 0.01 && prop.h <= 900 * 0.75, JSON.stringify(prop));
-  await p.click('#videos [role=tab]:nth-child(2)'); await espera(700);
+  ok('Vídeos: ao chegar na seção nada toca sozinho', await p.evaluate(() => document.querySelector('#reel video').paused));
+  ok('Vídeos: nenhum controle (nativo ou próprio) no player', await p.evaluate(() => { const v = document.querySelector('#reel video'); return !v.controls && !v.hasAttribute('controls') && !document.querySelector('#reel .pl button, #reel .pl input, #reel .pl__bar, #reel .pl__t'); }));
+  await p.click('#videos [role=tab]:nth-child(2)'); await espera(1600);
   ok('Vídeos: troca de evento', /Corrida Pink/.test(await p.textContent('#reel .rv__nm')));
-  await p.click('#reel .pl__big'); await espera(2000);
-  const tv = await p.evaluate(() => { const v = document.querySelector('#reel video'); return { t: v.currentTime, paused: v.paused }; });
-  ok('Vídeos: reprodução', tv.t > 0.3 && !tv.paused, JSON.stringify(tv));
+  const tv = await p.evaluate(() => { const v = document.querySelector('#reel video'); return { t: v.currentTime, paused: v.paused, muted: v.muted }; });
+  ok('Vídeos: clique no evento inicia do começo, com áudio, sem clicar no vídeo', tv.t > 0.3 && tv.t < 2.5 && !tv.paused && !tv.muted, JSON.stringify(tv));
   await shot(p, '08-videos');
-  await p.click('#reel .rv__card'); await espera(800);
-  ok('Vídeos: troca pausa o anterior e atualiza o player', await p.evaluate(() => document.querySelectorAll('#reel video').length === 1 && document.querySelector('#reel video').paused));
+  await p.click('#reel .rv__card'); await espera(1600);
+  ok('Vídeos: troca encerra o anterior e o novo começa (um só vídeo tocando)', await p.evaluate(() => document.querySelectorAll('#reel video').length === 1 && !document.querySelector('#reel video').paused && [...document.querySelectorAll('video')].filter((v) => !v.paused).length === 1));
+  const abaAtiva = await p.evaluate(() => { const t = document.querySelector('#videos [role=tab][aria-selected=true]').getBoundingClientRect(), b = document.querySelector('#videos [role=tablist]').getBoundingClientRect(); return t.left >= b.left - 1 && t.right <= b.right + 1; });
+  ok('Vídeos: evento selecionado destacado e inteiro à vista', abaAtiva);
+  await p.evaluate(() => document.getElementById('contato').scrollIntoView()); await espera(600);
+  ok('Vídeos: sair da seção (rolagem) para imagem e áudio', await p.evaluate(() => [...document.querySelectorAll('video')].every((v) => v.paused)));
+  await p.evaluate(() => document.getElementById('videos').scrollIntoView()); await espera(900);
+  ok('Vídeos: voltar à seção não retoma sozinho', await p.evaluate(() => [...document.querySelectorAll('video')].every((v) => v.paused)));
+  await p.click('#videos [role=tab]:nth-child(1)'); await espera(1000);
+  await p.evaluate(() => document.querySelector('.hd__nav a[href="#sobre"]').click()); await espera(120);
+  ok('Vídeos: clique no menu para o vídeo na hora', await p.evaluate(() => [...document.querySelectorAll('video')].every((v) => v.paused)));
   await p.goto(BASE + '#video/video-01'); await espera(1200);
-  ok('Link direto #video/id', /Nome a confirmar/.test(await p.textContent('#reel .rv__nm')));
+  ok('Link direto #video/id → ENESCAP 2026 (mesmo vídeo de antes)', /ENESCAP 2026/.test(await p.textContent('#reel .rv__nm')) && /evento-nao-identificado-a\/video-01\.mp4/.test(await p.evaluate(() => document.querySelector('#reel video').getAttribute('src') || '')));
+  ok('Produções: sem o contador "N eventos" e com o título', await p.evaluate(() => !document.getElementById('works-count') && !/\d+ eventos/.test(document.querySelector('.works__lead').textContent) && /Produções realizadas/.test(document.querySelector('.works__lead').textContent)));
 
   // apresentação
   await p.goto(BASE + '#apresentacao'); await espera(1200);
@@ -255,8 +271,8 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
   const merr = []; m.on('pageerror', (e) => merr.push(e.message));
   await m.goto(BASE + '?semabertura'); await espera(1800);
   await shot(m, '20-mobile-hero');
-  const mh = await m.evaluate(() => { const r = document.getElementById('stage-win').getBoundingClientRect(); const t = document.querySelector('.mk__num').getBoundingClientRect(); return { videoNaTela: r.bottom <= innerHeight && r.top > 0, numeroCabe: t.right <= innerWidth - 8 && t.left >= 0, titulo: t.top > 0, fonte: parseFloat(getComputedStyle(document.querySelector('.mk__num')).fontSize) }; });
-  ok('Mobile: hero com vídeo visível sem rolar', mh.videoNaTela && mh.titulo, JSON.stringify(mh));
+  const mh = await m.evaluate(() => { const r = document.getElementById('stage-frame').getBoundingClientRect(); const t = document.querySelector('.mk__num').getBoundingClientRect(); return { fotoNaTela: r.top < innerHeight && r.height > 250, semVideo: !document.querySelector('.stage video'), numeroCabe: t.right <= innerWidth - 8 && t.left >= 0, titulo: t.top > 0, fonte: parseFloat(getComputedStyle(document.querySelector('.mk__num')).fontSize) }; });
+  ok('Mobile: hero com fotografia na primeira tela e sem vídeo', mh.fotoNaTela && mh.semVideo && mh.titulo, JSON.stringify(mh));
   ok('Mobile: 20.000+ protagonista sem ultrapassar a tela', mh.numeroCabe && mh.fonte >= 60, mh.fonte + 'px');
   await m.click('.hd__menu'); await espera(800);
   ok('Mobile: menu abre', await cls(m, '#menu', 'is-open'));
@@ -277,7 +293,23 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
   ok('Mobile: telefone inteiro, legível e antes da fotografia', mct.cabe && mct.fotoDepois && mct.fonte >= 18, JSON.stringify(mct));
   ok('Mobile: player proporcional', mv2.h <= mv2.vh * 0.75 && Math.abs(mv2.w / mv2.h - 0.5625) < 0.01, JSON.stringify(mv2));
   ok('Mobile: sem rolagem horizontal', await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  const msvc = await m.evaluate(async () => { document.getElementById('svc-1').click(); await new Promise((r) => setTimeout(r, 900)); const it = document.querySelector('.svc__it.is-on'), md = document.getElementById('svc-media'); return { dentro: it.contains(md), depoisDoTexto: md.getBoundingClientRect().top >= it.querySelector('.svc__det p:not(.svc__cit)').getBoundingClientRect().bottom }; });
+  ok('Mobile: Soluções mostra a imagem logo depois das informações', msvc.dentro && msvc.depoisDoTexto, JSON.stringify(msvc));
+  ok('Mobile: fotografias de Produções apenas expositivas', await m.evaluate(() => getComputedStyle(document.querySelector('.wk__ph')).pointerEvents === 'none' && getComputedStyle(document.querySelector('.wk__open')).display === 'none'));
+  const mso = await m.evaluate(() => { const r = document.getElementById('socios'), b = r.children; return { snap: getComputedStyle(r).scrollSnapType, peek: b[1].getBoundingClientRect().left < innerWidth, rola: r.scrollWidth > r.clientWidth, depoisDoTexto: r.getBoundingClientRect().top > document.querySelector('.about__body').getBoundingClientRect().bottom }; });
+  ok('Mobile: sócios em carrossel com snap, logo após o texto, parte do próximo visível', /x/.test(mso.snap) && mso.peek && mso.rola && mso.depoisDoTexto, JSON.stringify(mso));
+  await m.evaluate(() => document.querySelector('.socio').scrollIntoView({ block: 'center' })); await espera(500);
+  const s0 = await m.$('.socio'); const bb = await s0.boundingBox();
+  await m.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await espera(500);
+  ok('Mobile: toque no sócio revela o cargo', await m.evaluate(() => document.querySelector('.socio').classList.contains('is-open') && getComputedStyle(document.querySelector('.socio__cargo')).opacity === '1'));
+  // deslize horizontal sobre o carrossel não pode revelar o cargo do segundo sócio
+  const s1 = await (await m.$$('.socio'))[1].boundingBox(); const cdp = await m.context().newCDPSession(m);
+  const tp = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: s1.y + s1.height / 2 }] });
+  await tp('touchStart', Math.min(s1.x + 40, 380)); for (let k = 1; k <= 8; k++) { await tp('touchMove', Math.min(s1.x + 40, 380) - k * 22); await espera(16); } await tp('touchEnd'); await espera(700);
+  ok('Mobile: deslizar o carrossel não revela o cargo por engano', await m.evaluate(() => !document.querySelectorAll('.socio')[1].classList.contains('is-open')));
   await m.goto(BASE + '?semabertura#apresentacao'); await espera(1300);
+  ok('Apresentação na tela: QR Codes ocultos', await m.evaluate(() => [...document.querySelectorAll('.sl__qr')].every((q) => !q.getClientRects().length)));
+  ok('Apresentação no modo PDF: QR Codes presentes', await m.evaluate(() => { window.TCDeck.prepararImpressao(); const n = [...document.querySelectorAll('.sl__qr')].filter((q) => q.getClientRects().length).length; dispatchEvent(new Event('afterprint')); return n >= 1; }));
   await shot(m, '24-mobile-apresentacao');
   ok('Mobile: sem erros de script', merr.length === 0, merr.join(' | '));
   await mo.close();
@@ -288,7 +320,7 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
   await r.goto(BASE); await espera(700);
   ok('Reduzido: sem abertura', !(await cls(r, 'html', 'com-abertura')));
   ok('Reduzido: sem animação do 20.000 e composição final visível', await r.evaluate(() => !/boom/.test(document.documentElement.className) && getComputedStyle(document.querySelector('.mk__num')).opacity === '1'));
-  ok('Reduzido: hero não inicia vídeo sozinho', await r.evaluate(() => document.getElementById('stage-video').paused));
+  ok('Reduzido: nenhum vídeo toca sozinho', await r.evaluate(() => [...document.querySelectorAll('video')].every((v) => v.paused)));
   ok('Reduzido: galeria sem fixação (rolagem nativa)', await r.evaluate(() => getComputedStyle(document.querySelector('.works__pin')).position !== 'sticky'));
   await rc.close();
   const nc = await browser.newContext({ viewport: { width: 1280, height: 800 }, javaScriptEnabled: false });
