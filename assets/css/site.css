@@ -834,18 +834,3 @@ html.boom-go .hd { animation: boom-fade 500ms var(--e-out) 950ms both; }
 .pl--limpo.is-bloq .pl__msg { display: grid; background: linear-gradient(0deg, rgba(5, 7, 12, .72), rgba(5, 7, 12, .2)); pointer-events: none; }
 .rv__main.is-in { animation: rv-in 320ms var(--e-out) both; }
 @keyframes rv-in { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
-
-/* =================================================================
-   DESEMPENHO — sem desfoque de fundo (backdrop-filter repinta a cada quadro de rolagem,
-   principalmente sobre vídeo, canvas e WebGL). Fundos sólidos equivalentes no lugar.
-   ================================================================= */
-.hd.is-solid { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(9, 12, 21, .94); }
-.vw__nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(20, 24, 34, .82); }
-.pl__big { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0, 0, 0, .45); }
-.pl__big:hover { background: rgba(0, 0, 0, .6); }
-.pl__bar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8, 10, 16, .85); }
-.flow { contain: strict; }
-/* celular/tablet: sem camadas promovidas permanentes no Hero (economiza memória de GPU) */
-@media (max-width: 1023px), (hover: none) {
-  .stage__frame, .stage__photo, .works__track { will-change: auto; }
-}

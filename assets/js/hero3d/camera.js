@@ -60,8 +60,15 @@ export function criarCamera(mobile) {
     atual = cam.aspect >= LIMITE_LARGO ? percursos.desktop : percursos.mobile;
     cfg = atual.cfg; curvaPos = atual.pos; curvaAlvo = atual.alvo;
     // quadro largo mas pouco largo (1,15–1,2): abre um pouco o campo de visão para manter o painel em quadro
-    const base = cfg.fov;
-    cam.fov = atual === percursos.desktop && cam.aspect < 1.2 ? base + (1.2 - cam.aspect) * 18 : base;
+    let fov = cfg.fov;
+    if (atual === percursos.desktop && cam.aspect < 1.2) fov += (1.2 - cam.aspect) * 18;
+    // celulares estreitos (320–375 px em pé): mantém o mesmo campo horizontal de um quadro 0,75,
+    // para o telão não ser cortado nas laterais
+    else if (atual !== percursos.desktop && cam.aspect < 0.75) {
+      const k = Math.PI / 180;
+      fov = Math.min(72, 2 * Math.atan(Math.tan(fov * k / 2) * 0.75 / cam.aspect) / k);
+    }
+    cam.fov = fov;
     cam.updateProjectionMatrix();
   }
 
