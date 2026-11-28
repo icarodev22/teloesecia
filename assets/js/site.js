@@ -183,7 +183,7 @@
     };
     if (document.readyState === 'complete') aoCarregar(); else addEventListener('load', aoCarregar, { once: true });
     // se a cena 3D não puder rodar, o Hero volta para a imagem + carrossel de fotos
-    document.addEventListener('tc:hero3d-falhou', function () { html.classList.remove('h3d', 'h3d-on'); rolagemHero(); render(); depoisDaAbertura(); });
+    document.addEventListener('tc:hero3d-falhou', function () { html.classList.remove('h3d', 'h3d-on'); ultimaAssinatura = ''; rolagemHero(); render(); depoisDaAbertura(); });
   })();
 
   /* ---- HERO 3D: carregado depois da primeira imagem (assets/js/hero3d.min.js; fonte em assets/js/hero3d/) ---- */
@@ -196,10 +196,14 @@
 
   // interação de revelação (cursor) + transição de rolagem
   var st = { r: 0.3, rT: 0.3, a: 0, b: 0, c: 0, ativo: false };
-  var interativo = !M.reduz && !M.toque;
+  var interativo = !M.reduz && !M.toque, ultimaAssinatura = '', copyEl = $('.stage__copy');
   function render() {
     var s = frame.style, d = desktop.matches && !M.reduz;
     var a = d ? st.a : 0, b = d ? st.b : 0, r = interativo && d ? st.r : 0.3;
+    // nada mudou desde o último quadro: não toca no estilo (evita recálculo e repintura)
+    var assinatura = a.toFixed(3) + '|' + b.toFixed(3) + '|' + r.toFixed(3) + '|' + (d ? st.c : 0).toFixed(3);
+    if (assinatura === ultimaAssinatura) return;
+    ultimaAssinatura = assinatura;
     s.setProperty('--it', M.lerp(76, 0, a).toFixed(1) + 'px');
     s.setProperty('--is', M.lerp(16, 0, a).toFixed(1) + 'px');
     s.setProperty('--ib', M.lerp(16, 0, a).toFixed(1) + 'px');
@@ -209,7 +213,7 @@
     s.setProperty('--so', (0.85 + 0.15 * (1 - r) - a * 0.4).toFixed(3));
     s.setProperty('--fs', M.lerp(1, 0.93, b).toFixed(4));
     s.opacity = (1 - b * 0.55).toFixed(3);
-    var copy = $('.stage__copy').style;
+    var copy = copyEl.style;
     var c = d ? st.c : 0;
     copy.setProperty('--co', d ? (1 - c * 1.5).toFixed(3) : 1);
     copy.setProperty('--cy', d ? (-c * 34).toFixed(1) + 'px' : 0);
@@ -249,8 +253,11 @@
     }
     pedir();
   }
-  addEventListener('scroll', rolagemHero, { passive: true });
-  addEventListener('resize', function () { rolagemHero(); render(); });
+  var pedidoHero = 0;
+  addEventListener('scroll', function () {
+    if (!pedidoHero) pedidoHero = requestAnimationFrame(function () { pedidoHero = 0; rolagemHero(); });
+  }, { passive: true });
+  addEventListener('resize', function () { ultimaAssinatura = ''; rolagemHero(); render(); });
   rolagemHero(); render();
 
   /* =================== NOSSA HISTÓRIA =================== */
@@ -394,24 +401,27 @@
     track.appendChild(el('article', { class: 'wk', 'aria-label': M.nomeEvento(slug), 'data-ev': ei }, [intro, row]));
   });
 
-  var hz = { dist: 0, ativo: false, inicio: 0 };
+  var hz = { dist: 0, ativo: false, inicio: 0, pad: 0, pedido: 0, tx: '' };
   function horizontalAtivo() { return desktop.matches && !M.reduz && !M.leve; }
   function medirHz() {
     hz.ativo = horizontalAtivo();
     if (!hz.ativo) { works.style.height = ''; track.style.setProperty('--tx', '0px'); return; }
     hz.dist = Math.max(0, track.scrollWidth - innerWidth);
-    var pad = parseFloat(getComputedStyle(works).paddingTop) || 0;
+    var pad = hz.pad = parseFloat(getComputedStyle(works).paddingTop) || 0;
     works.style.height = (pad + innerHeight + hz.dist) + 'px';
     hz.inicio = works.offsetTop + pad;
     rolarHz();
   }
   function rolarHz() {
     if (!hz.ativo) return;
-    hz.inicio = works.getBoundingClientRect().top + scrollY + (parseFloat(getComputedStyle(works).paddingTop) || 0);
+    hz.inicio = works.getBoundingClientRect().top + scrollY + hz.pad;
     var bruto = (scrollY - hz.inicio) / Math.max(1, hz.dist), p = M.clamp(bruto, 0, 1);
-    track.style.setProperty('--tx', (-p * hz.dist).toFixed(1) + 'px');
+    var tx = (-p * hz.dist).toFixed(1) + 'px';
+    if (tx !== hz.tx) { hz.tx = tx; track.style.setProperty('--tx', tx); }
   }
-  addEventListener('scroll', function () { if (hz.ativo) requestAnimationFrame(rolarHz); }, { passive: true });
+  addEventListener('scroll', function () {
+    if (hz.ativo && !hz.pedido) hz.pedido = requestAnimationFrame(function () { hz.pedido = 0; rolarHz(); });
+  }, { passive: true });
   addEventListener('resize', medirHz);
   addEventListener('load', medirHz);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(medirHz);

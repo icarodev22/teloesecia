@@ -100,7 +100,7 @@ export const QUALIDADE = {
   // dpr: teto do pixel ratio (a densidade real da tela é respeitada abaixo dele; piso 1).
   // orcamentoPixels: máximo de pixels do canvas (largura × altura × dpr²) — limita telas muito grandes.
   // reflexo: resolução do espelho do piso em relação ao canvas.
-  alto: { dpr: 2, orcamentoPixels: 5.2e6, reflexo: 0.6, bloom: true, sombras: true, mapaSombra: 2048, detalhes: 1, ripas: 1, fragmentos: 1 },
-  medio: { dpr: 1.75, orcamentoPixels: 3.4e6, reflexo: 0.45, bloom: false, sombras: true, mapaSombra: 1024, detalhes: 1, ripas: 1, fragmentos: 0.7 },
-  baixo: { dpr: 1.5, orcamentoPixels: 2.2e6, reflexo: 0, bloom: false, sombras: false, mapaSombra: 1024, detalhes: 0, ripas: 2, fragmentos: 0.35 }
+  alto: { dpr: 1.25, orcamentoPixels: 2.6e6, reflexo: 0, bloom: false, sombras: true, mapaSombra: 1024, detalhes: 1, ripas: 1, fragmentos: 0.8 },
+  medio: { dpr: 1, orcamentoPixels: 1.6e6, reflexo: 0, bloom: false, sombras: false, mapaSombra: 1024, detalhes: 1, ripas: 2, fragmentos: 0.5 },
+  baixo: { dpr: 1, orcamentoPixels: 1.2e6, reflexo: 0, bloom: false, sombras: false, mapaSombra: 1024, detalhes: 0, ripas: 2, fragmentos: 0.3 }
 };

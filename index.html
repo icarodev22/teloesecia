@@ -25,7 +25,10 @@
     if (reduz || c.saveData || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.deviceMemory && navigator.deviceMemory <= 2)) h.classList.add('lite');
     try { s = sessionStorage.getItem('tc-abertura'); } catch (e) {}
     /* Hero 3D: só com WebGL 2, sem movimento reduzido e fora do modo leve (?sem3d desliga) */
-    if (!h.classList.contains('lite') && !/[?&]sem3d/.test(location.search)) {
+    /* celular/tablet (toque), tela estreita ou aparelho fraco: Hero em foto, sem 3D — zero travamento */
+    var toque = window.matchMedia && matchMedia('(hover: none), (pointer: coarse)').matches;
+    var fraco = (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4) || (navigator.deviceMemory && navigator.deviceMemory < 4);
+    if (!h.classList.contains('lite') && !toque && !fraco && innerWidth >= 1024 && !/[?&]sem3d/.test(location.search)) {
       try {
         var gl = d.createElement('canvas').getContext('webgl2');
         if (gl) { h.classList.add('h3d'); var lc = gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); }

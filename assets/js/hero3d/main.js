@@ -273,13 +273,14 @@ export function iniciar(opts) {
       if (estatico) html.dataset.hero3d = 'pronto';
     }
 
-    // qualidade adaptativa: abaixo de ~38 fps corta uma etapa; com folga sustentada (≥ 25%, 5 s) devolve uma
-    if (!estatico && agora - (introIni > 0 ? introIni : agora) > 1500) {
+    // qualidade adaptativa: < 28 fps troca pela imagem; < 50 fps corta uma etapa (sem devolver, para não oscilar)
+    if (!estatico && agora - (introIni > 0 ? introIni : agora) > 800) {
       soma += dt; amostras++;
-      if (amostras >= 90) {
+      if (amostras >= 30 || soma >= 1) {
         const media = soma / amostras; soma = 0; amostras = 0;
-        if (media > 1 / 38) { folga = 0; degradar(); }
-        else if (media < (1 / 38) * 0.75 && cortes.length) { folga += 90; if (folga >= 300) { folga = 0; restaurar(); } }
+        if (media > 1 / 28) { falhar('desempenho'); return; }   // muito lento: troca direto pela imagem
+        if (media > 1 / 50) { folga = 0; degradar(); }
+        else if (false && cortes.length) { folga += 90; if (folga >= 300) { folga = 0; restaurar(); } }
         else folga = 0;
       }
     }
@@ -301,7 +302,7 @@ export function iniciar(opts) {
   const chave = rig.luzes.find((l) => l.castShadow) || { castShadow: false };
   function degradar() {
     const e = etapas.find((x) => x.ok());
-    if (!e) return;
+    if (!e) { falhar('desempenho'); return; }   // nada mais a cortar: troca pela imagem estática
     e.faz(); cortes.push(e); redimensionar();
   }
   function restaurar() {

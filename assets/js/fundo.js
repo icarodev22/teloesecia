@@ -60,15 +60,26 @@
       ctx.stroke();
     });
   }
+  /* Desempenho: celular, toque e aparelhos leves recebem um quadro estático (redesenhado só no resize).
+     No desktop anima a ~20 fps e para enquanto o Hero (que cobre a tela) está visível ou a aba está oculta. */
+  var estatico = M.reduz || M.leve || M.toque || innerWidth < 1024, raf = 0, heroVisivel = false;
   function loop(t) {
-    requestAnimationFrame(loop);
-    if (pausado || t - ult < (mobile || M.leve ? 66 : 33)) return;
+    raf = 0;
+    if (pausado || heroVisivel) return;
+    raf = requestAnimationFrame(loop);
+    if (t - ult < 50) return;
     ult = t; desenhar(t);
   }
+  function ligar() { if (!estatico && !raf && !pausado && !heroVisivel) raf = requestAnimationFrame(loop); }
   medir();
-  addEventListener('resize', function () { medir(); desenhar(performance.now()); });
-  addEventListener('scroll', function () { sy = scrollY; if (M.reduz) desenhar(0); }, { passive: true });
-  document.addEventListener('visibilitychange', function () { pausado = document.hidden; });
-  window.TCFlow = { pausar: function (v) { pausado = v; } };
-  if (M.reduz) desenhar(0); else requestAnimationFrame(loop);
+  addEventListener('resize', function () {
+    medir(); estatico = M.reduz || M.leve || M.toque || innerWidth < 1024;
+    desenhar(performance.now()); ligar();
+  });
+  addEventListener('scroll', function () { sy = scrollY; }, { passive: true });
+  document.addEventListener('visibilitychange', function () { pausado = document.hidden; ligar(); });
+  var palco = document.getElementById('stage-frame');
+  if (palco && M.aoVer) M.aoVer(palco, function (v) { heroVisivel = v; ligar(); });
+  window.TCFlow = { pausar: function (v) { pausado = v; ligar(); } };
+  desenhar(performance.now()); ligar();
 })();
