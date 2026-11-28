@@ -92,19 +92,110 @@
     n.textContent = '';
     String(v).split('\n').forEach(function (t, i) { if (i) n.appendChild(el('br')); n.appendChild(document.createTextNode(t)); });
   });
-  var hf = TC.porUso('hero')[0];
-  if (hf) {
-    var u0 = M.srcset(hf), img0 = $('#stage-photo');
-    if (img0.getAttribute('src') !== u0.max) { img0.src = u0.max; img0.srcset = u0.srcset; }
-    img0.alt = hf.alt;
-    var e0 = TC.eventos[hf.evento] || {};
-    $('#stage-credit').textContent = M.nomeEvento(hf.evento) + (e0.complemento ? ' · ' + e0.complemento : '');
+  var heroFotos = TC.porUso('hero'), hf = heroFotos[0];
+  function creditoDe(f) {
+    if (!f || !f.evento) return '';
+    var e = TC.eventos[f.evento] || {};
+    return M.nomeEvento(f.evento) + (e.complemento ? ' · ' + e.complemento : '');
+  }
+  function enquadrar(img, f) {
+    if (f.posicao) img.style.setProperty('--op', f.posicao);
+    if (f.posicaoMobile) img.style.setProperty('--opm', f.posicaoMobile);
+  }
+  /* A primeira imagem do Hero é a sala renderizada (#stage-photo, no HTML). As fotos com uso "hero"
+     passam no telão da cena 3D; sem 3D, entram no carrossel de fundo logo depois dela. */
+  var stage = $('.stage'), frame = $('#stage-frame');
+  var credito = $('#stage-credit');
+  var com3d = function () { return html.classList.contains('h3d'); };
+  // crédito do evento da foto exibida (telão 3D ou carrossel), com fade
+  M.heroCredito = function (f) {
+    credito.classList.add('is-troca');
+    setTimeout(function () { credito.textContent = creditoDe(f); credito.classList.remove('is-troca'); }, 260);
+  };
+
+  /* ---- CARROSSEL DE FUNDO: crossfade automático, em loop ----
+     O slide 1 é o <img> do HTML (aparece na hora, sem JS também). Os demais são criados
+     um de cada vez e só entram depois de baixados e decodificados (sem flash nem tela vazia).
+     Para quando o Hero sai da tela ou a aba fica oculta. Com movimento reduzido, fica no slide 1. */
+  (function carrossel() {
+    var img0 = $('#stage-photo');
+    heroFotos = [null].concat(heroFotos);        // slide 0 = a sala renderizada
+    if (!hf || M.reduz) return;
+    var TEMPO = 6000, FADE = 1600;
+    var slides = [img0], atual = 0, timer = 0, visivel = true, iniciado = false, trocando = false;
+    var sombra = $('.stage__shade', frame);
+    function preparar() {
+      img0.classList.add('is-on');
+      frame.classList.add('stage__frame--slides');
+    }
+
+    function slide(i) {
+      if (slides[i]) return slides[i];
+      var f = heroFotos[i], u = M.srcset(f);
+      var img = el('img', { class: 'stage__photo', src: u.src, srcset: u.srcset, sizes: '100vw', alt: '',
+        'aria-hidden': 'true', width: f.w, height: f.h, decoding: 'async' });
+      enquadrar(img, f);
+      frame.insertBefore(img, sombra);
+      return (slides[i] = img);
+    }
+    function pronto(img) {
+      if (img.complete && img.naturalWidth) return img.decode ? img.decode().catch(function () {}) : Promise.resolve();
+      return new Promise(function (ok) {
+        img.addEventListener('load', function () { (img.decode ? img.decode() : Promise.resolve()).catch(function () {}).then(ok); }, { once: true });
+        img.addEventListener('error', function () { ok(); }, { once: true });
+      });
+    }
+    function agendar() { clearTimeout(timer); if (visivel && !document.hidden) timer = setTimeout(avancar, TEMPO); }
+    function avancar() {
+      if (trocando) return;
+      var prox = (atual + 1) % heroFotos.length, img = slide(prox);
+      trocando = true;
+      pronto(img).then(function () {
+        if (!img.naturalWidth) { trocando = false; heroFotos.splice(prox, 1); slides.splice(prox, 1); img.remove(); agendar(); return; }
+        var velho = slides[atual];
+        velho.classList.remove('is-on'); velho.classList.add('is-prev');
+        img.classList.add('is-on');
+        M.heroCredito(heroFotos[prox]);
+        setTimeout(function () { velho.classList.remove('is-prev'); trocando = false; }, FADE + 50);
+        atual = prox;
+        slide((prox + 1) % heroFotos.length); // pré-carrega o seguinte
+        agendar();
+      });
+    }
+    function iniciar() {
+      if (iniciado || com3d()) return; iniciado = true;
+      preparar(); slide(1); agendar();
+    }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        visivel = es[0].isIntersecting;
+        if (visivel) { if (iniciado) agendar(); } else clearTimeout(timer);
+      }).observe(frame);
+    }
+    document.addEventListener('visibilitychange', function () { if (document.hidden) clearTimeout(timer); else if (iniciado) agendar(); });
+    // começa depois do carregamento e da abertura/impacto, para não competir com o primeiro quadro
+    function depoisDaAbertura() { setTimeout(iniciar, 600); }
+    var aoCarregar = function () {
+      if (window.TC_ABERTURA && document.documentElement.classList.contains('com-abertura')) {
+        document.addEventListener('tc:abertura-fim', depoisDaAbertura, { once: true });
+        setTimeout(iniciar, 9000); // salvaguarda
+      } else depoisDaAbertura();
+    };
+    if (document.readyState === 'complete') aoCarregar(); else addEventListener('load', aoCarregar, { once: true });
+    // se a cena 3D não puder rodar, o Hero volta para a imagem + carrossel de fotos
+    document.addEventListener('tc:hero3d-falhou', function () { html.classList.remove('h3d', 'h3d-on'); rolagemHero(); render(); depoisDaAbertura(); });
+  })();
+
+  /* ---- HERO 3D: carregado depois da primeira imagem (assets/js/hero3d.min.js; fonte em assets/js/hero3d/) ---- */
+  if (com3d()) {
+    var s3d = document.createElement('script');
+    s3d.src = 'assets/js/hero3d.min.js'; s3d.async = true;
+    s3d.onerror = function () { document.dispatchEvent(new CustomEvent('tc:hero3d-falhou', { detail: 'script' })); };
+    document.body.appendChild(s3d);
   }
 
-  var stage = $('.stage'), frame = $('#stage-frame');
-
   // interação de revelação (cursor) + transição de rolagem
-  var st = { r: 0.3, rT: 0.3, a: 0, b: 0, ativo: false };
+  var st = { r: 0.3, rT: 0.3, a: 0, b: 0, c: 0, ativo: false };
   var interativo = !M.reduz && !M.toque;
   function render() {
     var s = frame.style, d = desktop.matches && !M.reduz;
@@ -119,8 +210,9 @@
     s.setProperty('--fs', M.lerp(1, 0.93, b).toFixed(4));
     s.opacity = (1 - b * 0.55).toFixed(3);
     var copy = $('.stage__copy').style;
-    copy.setProperty('--co', d ? (1 - a * 1.5).toFixed(3) : 1);
-    copy.setProperty('--cy', d ? (-a * 34).toFixed(1) + 'px' : 0);
+    var c = d ? st.c : 0;
+    copy.setProperty('--co', d ? (1 - c * 1.5).toFixed(3) : 1);
+    copy.setProperty('--cy', d ? (-c * 34).toFixed(1) + 'px' : 0);
   }
   var raf = 0;
   function loop() {
@@ -138,12 +230,23 @@
     });
     stage.addEventListener('pointerleave', function () { st.rT = 0.3; pedir(); });
   }
+  /* Progresso da rolagem dentro do Hero (0–1). Com a cena 3D, ele conduz a câmera (TCM.heroP):
+     a moldura se abre logo no início, a câmera percorre a sala e, no fim, o Hero recua para
+     revelar Nossa História. Sem 3D, mantém a transição original. */
   function rolagemHero() {
-    if (!desktop.matches || M.reduz) return;
     var h = stage.offsetHeight - innerHeight;
-    var p = M.clamp(scrollY / Math.max(1, h), 0, 1);
-    st.a = M.clamp(p / 0.45, 0, 1);
-    st.b = M.clamp((p - 0.5) / 0.5, 0, 1);
+    var p = M.clamp(-stage.getBoundingClientRect().top / Math.max(1, h), 0, 1);
+    M.heroP = p;
+    if (!desktop.matches || M.reduz) return;
+    if (com3d()) {
+      st.a = M.clamp(p / 0.1, 0, 1);
+      st.c = M.clamp(p / 0.16, 0, 1);
+      st.b = M.clamp((p - 0.9) / 0.1, 0, 1);
+    } else {
+      st.a = M.clamp(p / 0.45, 0, 1);
+      st.c = st.a;
+      st.b = M.clamp((p - 0.5) / 0.5, 0, 1);
+    }
     pedir();
   }
   addEventListener('scroll', rolagemHero, { passive: true });

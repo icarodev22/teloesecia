@@ -1,0 +1,13 @@
+{
+  "name": "teloes-site",
+  "private": true,
+  "type": "module",
+  "description": "Ferramentas de desenvolvimento do site Grupo Telões & Cia (o site publicado não precisa de Node).",
+  "scripts": {
+    "build:hero3d": "node scripts/build_hero3d.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "three": "0.170.0"
+  }
+}

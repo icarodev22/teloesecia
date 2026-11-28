@@ -14,7 +14,8 @@
   'use strict';
   var TC = window.TC;
   var erros = [], avisos = [];
-  var CAPACIDADE = { hero: 1, contato: 1, historia: 3, socio: 4 };
+  // hero: carrossel de fundo (até 8 slides, na ordem do campo "ordem")
+  var CAPACIDADE = { hero: 8, contato: 1, historia: 3, socio: 4 };
   var IMG_OK = /\.(jpe?g|png|webp|avif)$/i, VID_OK = /\.(mp4|webm|mov)$/i;
   var SUSPEITO = /(-capa|-mini|frame|poster|thumb|screenshot|print)/i;
 
@@ -81,7 +82,11 @@
     return ea !== eb ? ea - eb : (a.ordem || 0) - (b.ordem || 0);
   }
   TC.imagens = imagens;
-  TC.porUso = function (uso) { return imagens.filter(function (m) { return m.uso === uso; }).sort(ordenar); };
+  TC.porUso = function (uso) {
+    return imagens.filter(function (m) { return m.uso === uso; })
+      // os slides do Hero seguem só o campo "ordem" (fotos de eventos diferentes e sem evento)
+      .sort(uso === 'hero' ? function (a, b) { return (a.ordem || 0) - (b.ordem || 0); } : ordenar);
+  };
   TC.galeria = TC.porUso('galeria').filter(function (m) { return m.tipo === 'fotografia'; });
   TC.videos.sort(ordenar); TC.motions.sort(ordenar);
   (TC.solucoes || []).forEach(function (s) { var m = TC.porUso('solucao:' + s.id)[0]; s.foto = m ? m.id : null; });

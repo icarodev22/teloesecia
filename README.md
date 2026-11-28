@@ -51,16 +51,18 @@ Cada fotografia ou arte aparece **uma única vez** no site. A posição é defin
 
 | Posição (`uso`) | Imagem atual |
 |---|---|
-| `hero` | Plenária, Multiverso Verisure |
+| `hero` | Carrossel de 5 slides (ordem pelo campo `ordem`): plenária Multiverso Verisure, arcos de LED, palestra AAPREV, lounge com luz vermelha e convenção com iluminação laranja (lote de 26/11) |
 | `historia` | Salão montado, Seleção Pharmapele 2026 |
 | `solucao:audiovisual` | Palestrante com painel de LED, Multiverso Verisure |
 | `solucao:estruturas` | Túnel de LED (imagem institucional de apoio, sem evento identificado) |
 | `solucao:cenografia-stands` | Cenografia de estádio, Seleção Pharmapele 2026 |
+| `solucao:comunicacao-visual` | Backdrop, telões e púlpito da 35ª Jornada de Dermatologia (Pernambucana 2026) |
+| `solucao:projetos-suporte` | Técnicos na mesa de operação, AAPREV |
 | `contato` | Salão com iluminação azul e vermelha (foto enviada em 22/11, sem nome de evento; a faixa do Instagram foi recortada). A foto anterior (Conexão Fuiali) ficou em `reserva`. |
 | `galeria` | Verisure (2), Pharmapele (1), Fuiali (2), Summit MV 2025 (2), CPIIS (2) |
 | `socio` | Retratos de Shirley Florencio Resende e Ruy Fernandes Nogueira |
 
-Os grupos "Comunicação visual" e "Projetos e suporte técnico" mostram uma composição neutra até chegarem fotos próprias (não há foto real sobrando sem repetir). Para mudar uma imagem de lugar, basta trocar o `uso` dela.
+Desde 26/11, "Comunicação visual" e "Projetos e suporte técnico" têm fotos próprias. A composição neutra continua no código para grupos sem foto. Para mudar uma imagem de lugar, basta trocar o `uso` dela.
 
 **Imagem institucional de apoio.** Uma foto marcada com `apoio: true` pode ocupar um grupo de Soluções sem foto específica. Ela aparece sem nome de evento e não é apresentada como registro daquele serviço.
 
@@ -126,14 +128,83 @@ A escala é fluida, feita com `clamp()`:
 
 O espaçamento entre letras é de −0,03 a −0,04 em nos títulos e próximo de zero no texto. Não há rótulos repetidos acima dos títulos, numeração decorativa nem textos em caixa alta.
 
+### Revelação de texto na rolagem (`assets/js/texto.js`)
+- Elementos com `data-rv` têm as palavras reveladas conforme a posição real da rolagem: começam em 30% de opacidade e chegam à cor original do texto; ao subir, voltam. Sem dependências (o projeto não usa GSAP): um único valor `--p` por elemento, atualizado só para os elementos visíveis; cada palavra calcula a opacidade no CSS.
+- Aplicado em: título e texto de Nossa História, título e texto do Contato. Não é aplicado no Hero, para não competir com a formação da logo.
+- Movimento reduzido: o texto aparece completo e estático.
+
 ## Seções
 
-1. **Hero THE STAGE + marco 20.000.** Fotografia real em moldura arredondada e a composição "Mais de / 20.000+ / eventos pelo Brasil." (texto editável em `hero.marco`, no `dados.js`).
+1. **Hero 3D: showroom audiovisual (desde 26/11; segunda versão a partir da imagem de referência).** O Hero é um showroom audiovisual aberto em 3D real (Three.js), percorrido por uma câmera conduzida pela rolagem. Não há plateia: o centro fica livre entre a entrada e o palco.
+   - **Cena:** sala de 32 × 40 m com pé-direito de 12 m.
+     - **Telão:** painel de LED de 22 × 8 m como protagonista, com gabinetes de 0,5 m, emendas e calibração por gabinete.
+     - **Palco:** 20 m de largura, degrau frontal contínuo, filetes de luz azul, escadas balizadas e púlpito. No fundo do palco, uma ribalta de refletores de piso.
+     - **Luz:** grid de box truss prateado suspenso por talhas, com duas linhas de moving heads cujos feixes azuis e brancos terminam em manchas de luz no piso, elipsoidais de frente e barras de LED. Torres de treliça nos cantos do palco, cada uma com um aparelho.
+     - **Som e laterais:** line arrays entre o telão e os painéis verticais complementares, subwoofers, posto técnico à esquerda, cases de transporte à direita e um console em case aberto em primeiro plano.
+     - **Arquitetura (reconstruída em 27/11, `assets/js/hero3d/arquitetura.js`):** referência de auditório corporativo.
+       - Paredes laterais em três faixas: lambri grafite com fresta de sombra junto ao piso (com a linha azul discreta rente ao chão); painéis acústicos de tecido navy com frestas de 5 cm e profundidades alternadas; ripas verticais na faixa alta. Uma sanca contínua separa as faixas e esconde a luz. Colunas estruturais de 90 × 55 cm nas posições das antigas pilastras.
+       - Teto: rebaixo de gesso junto às paredes com sanca de luz indireta para o centro, vigas de aço em perfil I exatamente sobre os pontos de suspensão das talhas, terças e dois dutos de ar redondos pintados de escuro.
+       - Parede do telão: pórtico que avança 1 m. O LED fica num vão com requadro de alumínio escuro, e as laterais do pórtico têm o mesmo sistema de painéis acústicos.
+       - Luz arquitetônica real: luzes de área (`RectAreaLight`) escondidas nas sancas (lavagem das paredes de cima para baixo, luz rasante nas ripas, sanca do teto) e uma régua no teto que lava o pórtico. As antigas "lavagens" aditivas, os frisos azuis verticais das pilastras e o brilho pintado no piso foram removidos.
+       - A logo GRUPO T&C continua na parede direita, no mesmo lugar, sobre um painel grafite que ocupa o módulo dela.
+   - **Plateia e púlpito (27/11, `assets/js/hero3d/plateia.js`):** o showroom virou um auditório corporativo.
+     - Cadeiras de auditório com estofado de volume real (assento com coroa e borda arredondada, encosto com abas, apoio lombar e 12° de inclinação), casca traseira grafite, pés laterais de alumínio compartilhados entre vizinhas e braços estofados. Tecido com brilho de fibra (`sheen`) para a forma aparecer no escuro.
+     - Dois blocos de fileiras em arco voltadas ao palco, corredor central de 4,4 m (por onde a câmera passa) e corredor transversal. 252 lugares no desktop, 168 no tablet e no celular.
+     - Cada peça é um `InstancedMesh`; as cadeiras perto da câmera usam a geometria completa e as distantes uma simplificada, com a mesma silhueta. Ficam na camada 1: fora do reflexo do piso, da captura de ambiente e do mapa de sombras, com sombra de contato instanciada própria.
+     - Luz: uma luz geral suave sobre a plateia e um foco dedicado ao púlpito (como numa palestra real).
+     - Púlpito moderno no lado esquerdo do palco, fora da área da logo: corpo grafite afunilado, painel frontal com frisos de alumínio, tampo inclinado com aba para papel ou notebook, rodapé recuado, chapa de apoio e microfone gooseneck.
+   - **Telão principal: formação da logo (desde 26/11).** O painel começa com milhares de fragmentos dispersos (blocos, linhas e partículas, com respiro) e linhas digitais atravessando. Com a rolagem, eles convergem em arco, com velocidades, escalas e brilhos diferentes, e montam a logo oficial "GRUPO T&C". Fonte: `assets/identidade/tc-logo-grupo-branca.png`, extraída da logo oficial enviada em 26/11 (original intacto em `assets/identidade/originais/logo-grupo-tc-oficial.png`), só sem o fundo, sem redesenho. As posições finais saem da máscara do próprio arquivo.
+     - A logo nítida é desenhada pelo shader do painel com o contorno exato do arquivo (limiar de 50% do alfa), bloco a bloco, na mesma ordem em que os fragmentos chegam. No fim, os fragmentos se dissolvem nela e uma onda de luz atravessa a superfície. Depois a logo fica estável, com uma respiração muito leve, sem piscar.
+     - A formação vai de 6% a 80% da rolagem do Hero (`FORMACAO` em `config.js`). A câmera chega ao fim aos 88%, num enquadramento centrado na logo. Tudo é reversível: ao subir, os fragmentos voltam a se dispersar.
+     - Os fragmentos são um único `InstancedBufferGeometry` (5.200 no desktop, cerca de 3.600 no tablet e cerca de 1.800 no celular), calculados na GPU. Por quadro, a CPU só atualiza dois valores.
+     - A luz do telão sobre a sala clareia de leve conforme a logo branca se forma.
+     - O arquivo da logo tem 796 × 465 px. Se chegar um vetor oficial, basta trocar o arquivo e atualizar `FORMACAO.proporcao` (altura/largura).
+   - **Painéis verticais:** o da esquerda passa as fotos com uso `hero` (com o crédito do evento no canto do Hero); o da direita, composições abstratas em shader (fitas que se cruzam com partículas, feixes de linhas, quadros em perspectiva, faixas com varredura, matriz de pontos em onda).
+   - **Câmera:** `assets/js/hero3d/config.js` concentra trajetória, campo de visão, amortecimento, cores, programação do telão e níveis de qualidade. A rolagem do `.stage` (360svh no desktop, 240svh no mobile) define o alvo do percurso, e a câmera o alcança com amortecimento: para quando a rolagem para e volta quando ela volta. No desktop a moldura se abre logo no início, o marco sai de cena, a câmera, baixa e com lente aberta, avança pelo espaço livre com leve desvio lateral até um enquadramento próximo ao palco e, no fim, o Hero recua para revelar Nossa História. O cursor desloca levemente o olhar.
+   - **Abertura:** a sala renderizada (`assets/hero3d/sala-*.jpg`, gerada da própria cena) aparece na hora; a cena 3D entra por cima quando fica pronta, com aproximação discreta e luzes subindo, depois da abertura LED.
+   - **Qualidade de renderização (27/11, segundo as skills Threejs skills main e teloes-hero3d-render; three.js r170 mantido):**
+     - *Antialiasing:* `antialias: true` no canvas; no nível alto, o composer usa render target próprio `HalfFloat` com MSAA ×4 (o antialias do canvas não chega aos buffers do composer). O SMAA foi testado: com MSAA a diferença nas bordas foi de 0,4/255 e ele tirava ~18% da nitidez do telão, então não entra no bundle (a importação embutia ~75 KB de texturas de consulta). Para reativar, veja o comentário em `montarComposer()` no `main.js`.
+     - *Saneamento HDR:* um passe antes do bloom descarta NaN e limita picos (> 64). Brilhos especulares extremos estouravam o `HalfFloat` e o bloom os espalhava como manchas pretas. As lentes têm rugosidade mínima de 0,14 pelo mesmo motivo.
+     - *Pixel ratio:* densidade real da tela, limitada por um teto por nível (2 / 1,75 / 1,5) e por um orçamento de pixels (5,2 / 3,4 / 2,2 milhões). O piso é 1, nunca abaixo. Tablets (lado menor ≥ 600 px) usam o nível médio.
+     - *Degradação adaptativa* (abaixo de ~38 fps), em etapas reversíveis: bloom → resolução do reflexo (0,6 → 0,4 → 0,3) → fragmentos (60%) → sombra da luz-chave → pixel ratio em passos de 0,125 até 1. Com folga sustentada, devolve uma etapa por vez.
+     - *Reflexos de ambiente da própria sala (27/11):* no primeiro quadro, o `PMREMGenerator` do r170 captura a cena real (telão, paredes iluminadas, treliças, feixes) a partir do meio da sala (`AMBIENTE` em `config.js`). Como o `fromScene` do r170 captura da origem, a cena é deslocada durante a captura. Os metais passam a refletir o que existe na sala. A captura é feita uma vez, com as luzes em 100%.
+     - *Piso (27/11):* um único material físico (`MeshStandardMaterial`, epóxi grafite, rugosidade natural pela textura com juntas a cada 4 m). O `Reflector` (MSAA ×4, 75% do canvas no desktop) só produz a imagem refletida. O material do piso a usa no lugar do reflexo de ambiente, e o próprio pipeline PBR aplica Fresnel e rugosidade: o reflexo é forte em ângulo rasante e fraco olhando para baixo. A rugosidade vira desfoque pelos mipmaps da imagem refletida, alongado na vertical, como num piso real. Amostras não finitas são descartadas. Parâmetros em `PISO` (`config.js`). No celular, sem `Reflector`, o piso usa só o ambiente.
+     - *Correção no LTC das luzes de área:* quando a visão coincide com a normal, o r170 gerava NaN (pixel preto). `materiais.js` troca essa linha do chunk por uma versão segura.
+     - *Moiré e cintilação:* a máscara de pixels do LED vira média antes do moiré (filtro por `fwidth`); as emendas dos gabinetes somem à distância. Os metais têm antialiasing especular (rugosidade aumentada onde a normal varia mais rápido que o pixel); as diagonais das treliças têm o diâmetro real de 25 mm.
+     - *Equipamentos:*
+       - moving heads com base arredondada e display, garfo com cubos, cabeça torneada, aro e lente de vidro, instanciados por parte (cerca de 15 chamadas para todos);
+       - elipsoidais com corpo torneado, garfo e alças; PARs de piso com suporte;
+       - line arrays com perfil trapezoidal real, grade recuada com relevo, ferragens e alças;
+       - subs com grade, alças e pés; wedges com perfil inclinado voltado ao palco;
+       - cases com laminado, perfis de alumínio, cantos esféricos, fechos e rodízios;
+       - treliças com conectores a cada 3 m.
+     - *Materiais:* microdetalhe procedural só onde muda a leitura: granulado nas carcaças e gabinetes, laminado nos cases, alumínio escovado nas treliças, relevo na grade das caixas, juntas de praticável no palco. Anisotropia máxima do hardware.
+     - *Palco:* tampo com cantos arredondados, perfil de alumínio preto nas bordas, frisos de degrau, filetes embutidos e sombras de contato. O púlpito antigo foi removido em 27/11 e um novo, na lateral do palco, voltou com a plateia (abaixo).
+     - *Telão:* moldura de alumínio escuro com fresta de sombra. Os fragmentos da logo agora são módulos de LED (moldura fina + matriz 3 × 3 de pixels). As linhas horizontais que atravessavam o painel foram removidas.
+     - *Luz:* feixes com borda suave e partículas em suspensão discretas; preenchimento um pouco mais alto. O ACES foi mantido: o AgX foi testado, mas desbotava o azul royal do telão.
+     - *Lotes:* as peças estáticas são fundidas por material (`lote.js`), sem mudar a cena. As chamadas de desenho caíram de ~1.270 para ≤ 242 no desktop; o celular fica em 69.
+   - **Métricas com a plateia (27/11):** desktop até ~641 mil triângulos e até 265 chamadas no início do percurso; tablet ~505 mil; celular ~260 mil. No teste sem GPU, a cena ficou ~25% mais pesada que antes da plateia.
+   - **Métricas de 27/11, depois da arquitetura, dos reflexos e do piso** (`TCHero3D.estado()`):
+     - desktop: ≤ 252 chamadas, ~444 mil triângulos, ≤ 37 texturas;
+     - tablet: ≤ 151 chamadas, ~436 mil triângulos;
+     - celular: 73 chamadas, ~193 mil triângulos.
+     - Bundle: ~294 KB com gzip. No teste sem GPU, a cena ficou cerca de 30% mais pesada, principalmente pelas sete luzes de área. Medir em GPU real.
+     - O tempo de quadro real precisa ser medido em GPU de verdade; o teste sem GPU serve só para validar a imagem.
+   - **Desempenho:** o script (`assets/js/hero3d.min.js`) é carregado depois da primeira imagem. Três níveis de qualidade (bloom e reflexo no desktop; reflexo no tablet; no celular, sem reflexo, com menos feixes e menos cases). O nível desce sozinho se a taxa de quadros cair, e a cena só renderiza com o Hero visível e a aba ativa.
+   - **Aparelhos e dimensões (27/11):** validado em 14 formatos (notebook 1280 e 1366, Full HD, QHD, ultrawide 3440, MacBook retina, janela em retrato, iPad Pro em pé, iPad em pé e deitado, celulares de 360 e 390 em pé e deitados).
+     - O percurso da câmera é escolhido pelo formato do quadro (largo ≥ 1,15 ou alto), não pela largura da tela, e troca ao girar o aparelho mantendo o progresso. A imagem inicial segue a mesma regra (retrato ou paisagem).
+     - O nível de qualidade depende do aparelho: celular (lado menor da tela < 600 px, toque) fica no nível baixo mesmo deitado; tablets no médio.
+     - Celular deitado: o marco fica à esquerda e a sala à direita. Telas baixas no layout largo reduzem o marco pela altura, para ele não ser cortado.
+     - A imagem refletida no piso usa no máximo 1,25 de densidade e 60% (alto) / 45% (médio) do quadro, sem MSAA: como ela é desfocada pela rugosidade, a diferença na imagem final ficou abaixo de 1% dos pixels.
+   - **Alternativas:** sem WebGL 2, no modo leve (até 2 núcleos, pouca memória, economia de dados) ou com `?sem3d`, fica a imagem da sala seguida do carrossel de fotos com crossfade. Com movimento reduzido, fica só a imagem estática, e a rolagem nunca é bloqueada. Se o contexto WebGL cair, o site volta sozinho para essa alternativa.
+   - **Editar a cena:** os fontes estão em `assets/js/hero3d/`. Depois de mudar, rode `npm install` e `npm run build:hero3d`. Para refazer as imagens iniciais, abra `?semabertura&cena-estatica=0` e capture o quadro da moldura (`?cena-estatica=0.5` mostra o meio do percurso).
+1b. **Hero THE STAGE + marco 20.000.** Fotografia real em moldura arredondada e a composição "Mais de / 20.000+ / eventos pelo Brasil." (texto editável em `hero.marco`, no `dados.js`).
    - **Impacto (cerca de 1,5 s):** logo após a abertura LED, ou já no início quando ela não roda, o número entra levemente ampliado, com revelação por máscara, e se acomoda na posição final. Um brilho azul discreto acompanha a entrada, e a luz do fundo reage.
    - Na sequência entram "Mais de", "eventos pelo Brasil.", os botões e o header.
    - Não há contador de 0 a 20.000. A animação usa só transform, opacity e clip-path, sem filtros pesados.
    - O impacto se repete a cada carregamento completo da página, mas não com movimento reduzido. Sem JavaScript, a composição final aparece direto. Se o script falhar, uma salvaguarda revela tudo em 4,5 s.
    - **Sem vídeo (desde 22/11).** O vídeo de bastidores foi retirado do Hero junto com o elemento, os botões, a lógica de reprodução, os observadores, os estilos e o cadastro `bastidores`. Nada de vídeo é baixado ao abrir a página. Não entrou nenhum elemento no lugar.
+   - **Carrossel de fundo (desde 26/11).** As fotos com uso `hero` passam sozinhas, em loop, a cada 6 s, com crossfade de 1,6 s (a nova surge por cima da anterior). O slide 1 é o `<img>` do HTML, então aparece na hora, também sem JS. Cada slide seguinte só entra depois de baixado e decodificado, e o próximo é pré-carregado. O carrossel começa depois da abertura e do impacto, pausa fora da tela e com a aba oculta, e com movimento reduzido fica parado no slide 1. Enquadramento por foto: `posicao` (desktop) e `posicaoMobile`. O crédito do evento acompanha o slide e some nas fotos sem evento.
    - O movimento do cursor desloca de leve a fotografia.
    - Ao rolar, o recorte se expande e a imagem recua para revelar a seção seguinte.
    - No mobile, a composição é própria: o marco e, logo abaixo, a fotografia.
@@ -149,7 +220,7 @@ O espaçamento entre letras é de −0,03 a −0,04 em nos títulos e próximo d
    - **Cenografia e stands:** cenografia, decoração, stands e projetos personalizados, com a frase da arte oficial "Um stand bem planejado posiciona sua marca.".
    - **Comunicação visual:** backdrops e totens.
    - **Projetos e suporte técnico:** assessoria técnica, projetos e informática. Como não há foto real disponível, o painel mostra a assinatura T&C e os serviços (composição neutra).
-   - **Estruturas** usa uma imagem institucional de apoio. **Comunicação visual** e **Projetos e suporte técnico** usam a composição neutra.
+   - **Estruturas** usa uma imagem institucional de apoio. **Comunicação visual** e **Projetos e suporte técnico** têm fotos próprias (26/11).
    - **Mobile:** nome e informações da solução ativa e, logo em seguida, a imagem dela. O mesmo painel de imagem muda de lugar, sem duplicar.
    - A fotografia troca com uma máscara suave.
    - O serviço ativo ganha cor, peso e um pequeno indicador.

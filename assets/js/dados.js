@@ -59,7 +59,6 @@ window.TC = {
     email: "comercial@teloesecia.com.br",
     texto: "Envie a data, o local e o formato do seu evento pelo WhatsApp ou por e-mail.",
     instagram: "teloeseciaoficial",          // perfil oficial
-    site: "www.teloesecia.com.br",           // site institucional informado nos materiais oficiais
     chamada: "Solicite seu orçamento"        // CTA usado nos materiais oficiais
   },
 
@@ -87,7 +86,10 @@ window.TC = {
     "summit-mv-2025": { nome: "Summit MV 2025", complemento: "Mercado e Cliente" },
     // as fotos mostram "CPIIS · Congresso Pernambucano de Inovação & Integração em Saúde", sem número
     // de edição. Se for a mesma edição do vídeo (II), troque o evento das fotos para "cpiis-2".
-    "cpiis": { nome: "Congresso Pernambucano de Inovação & Integração em Saúde", complemento: "CPIIS" }
+    "cpiis": { nome: "Congresso Pernambucano de Inovação & Integração em Saúde", complemento: "CPIIS" },
+    // lote recebido em 26/11 — nomes transcritos dos painéis visíveis nas fotos
+    "aaprev": { nome: "AAPREV", complemento: "Associação dos Advogados Previdenciaristas de Pernambuco" },
+    "jornada-dermatologia-pe-2026": { nome: "Pernambucana 2026", complemento: "35ª Jornada de Dermatologia" }
   },
 
   /*
@@ -144,6 +146,35 @@ window.TC = {
     { id: "contato-705976139", tipo: "fotografia", evento: null, pasta: "assets/fotos/institucional/contato", uso: "contato", ordem: 1,
       w: 1122, h: 1205, larguras: [480, 960, 1122], cor: "#231850", posicao: "15% 60%",
       alt: "Salão preparado com mesas, cadeiras, painel de LED lateral e iluminação cênica em azul e vermelho" },
+
+    /* CARROSSEL DO HERO (lote de 26/11) — slides 2 a 5; o slide 1 é a plenária Verisure (mul-569656212).
+       Ordem dos slides = campo "ordem". Selos, bordas e faixas do Instagram foram removidos por recorte;
+       originais intactos em <pasta>/originais/. A primeira foto do lote era uma montagem: entrou só
+       a metade de cima (arcos de LED), porque a de baixo tinha o selo do Instagram sobre a plateia.
+       Enquadramento: "posicao" (desktop, Hero largo) e "posicaoMobile" (moldura 5:6). */
+    { id: "hero-584385379", tipo: "fotografia", evento: null, pasta: "assets/fotos/institucional/hero", uso: "hero", ordem: 2,
+      w: 1080, h: 694, larguras: [480, 960, 1080], cor: "#34393f", posicao: "50% 62%", posicaoMobile: "42% 55%",
+      alt: "Túnel de arcos hexagonais iluminados em LED sobre carpete azul" },
+    { id: "apr-779527783", tipo: "fotografia", evento: "aaprev", pasta: "assets/fotos/aaprev", uso: "hero", ordem: 3,
+      w: 816, h: 886, larguras: [480, 816], cor: "#3f384b", posicao: "50% 38%", posicaoMobile: "50% 45%",
+      alt: "Palestrante no palco com painel de LED da AAPREV diante da plateia" },
+    { id: "hero-707137401", tipo: "fotografia", evento: null, pasta: "assets/fotos/institucional/hero", uso: "hero", ordem: 4,
+      w: 1254, h: 1010, larguras: [480, 960, 1254], cor: "#351212", posicao: "50% 42%", posicaoMobile: "62% 50%",
+      alt: "Ambiente com mesas altas, banners de marcas e iluminação cênica vermelha" },
+    { id: "hero-708123766", tipo: "fotografia", evento: null, pasta: "assets/fotos/institucional/hero", uso: "hero", ordem: 5,
+      w: 1122, h: 1090, larguras: [480, 960, 1122], cor: "#402a2c", posicao: "50% 44%", posicaoMobile: "45% 48%",
+      alt: "Convenção com participantes em mesas, iluminação laranja no teto e painel de palco" },
+
+    /* SOLUÇÕES — fotos próprias enviadas em 26/11 (substituem a composição neutra).
+       Comunicação visual: a original é uma montagem de três fotos; entrou a de cima (backdrop, telões e
+       púlpito com a identidade da Jornada). Projetos e suporte técnico: mesa de operação na AAPREV,
+       sem a borda e a faixa do Instagram. Originais intactos em <pasta>/originais/. */
+    { id: "jor-comunicacao-visual", tipo: "fotografia", evento: "jornada-dermatologia-pe-2026", pasta: "assets/fotos/jornada-dermatologia-pe-2026",
+      uso: "solucao:comunicacao-visual", ordem: 1, w: 1932, h: 1092, larguras: [480, 960, 1440, 1932], cor: "#ab9f87", posicao: "70% 40%",
+      alt: "Palco com backdrop, painéis e púlpito com a identidade visual da 35ª Jornada de Dermatologia" },
+    { id: "apr-suporte-tecnico", tipo: "fotografia", evento: "aaprev", pasta: "assets/fotos/aaprev", uso: "solucao:projetos-suporte", ordem: 1,
+      w: 872, h: 892, larguras: [480, 872], cor: "#3e3e56", posicao: "50% 58%",
+      alt: "Técnicos operando a mesa de luz e os sistemas de vídeo diante do palco da AAPREV" },
 
     /* retratos dos sócios (institucionais, sem evento) — originais em socios/originais/
        enquadramento: object-position e ampliação interna (o box mostra o retrato do busto para cima) */

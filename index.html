@@ -9,8 +9,9 @@
 <link rel="icon" href="assets/identidade/tc-assinatura-branca.png">
 <link rel="preload" href="assets/fonts/Manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" as="image" href="assets/fotos/multiverso-verisure-2025/mul-569656212-1440.jpg"
-      imagesrcset="assets/fotos/multiverso-verisure-2025/mul-569656212-960.jpg 960w, assets/fotos/multiverso-verisure-2025/mul-569656212-1440.jpg 1440w" imagesizes="100vw">
+<link rel="preload" as="image" media="(orientation: landscape)" href="assets/hero3d/sala-1920.jpg"
+      imagesrcset="assets/hero3d/sala-1280.jpg 1280w, assets/hero3d/sala-1920.jpg 1920w" imagesizes="100vw">
+<link rel="preload" as="image" media="(orientation: portrait)" href="assets/hero3d/sala-mobile.jpg">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <script>
@@ -23,6 +24,13 @@
     if (reduz) h.classList.add('rm'); else h.classList.add('boom');
     if (reduz || c.saveData || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.deviceMemory && navigator.deviceMemory <= 2)) h.classList.add('lite');
     try { s = sessionStorage.getItem('tc-abertura'); } catch (e) {}
+    /* Hero 3D: só com WebGL 2, sem movimento reduzido e fora do modo leve (?sem3d desliga) */
+    if (!h.classList.contains('lite') && !/[?&]sem3d/.test(location.search)) {
+      try {
+        var gl = d.createElement('canvas').getContext('webgl2');
+        if (gl) { h.classList.add('h3d'); var lc = gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); }
+      } catch (e) {}
+    }
     if (!reduz && !s && !/[?&](semabertura|revisao)/.test(location.search) && !/^#(apresentacao|video\/|motion\/)/.test(location.hash)) h.classList.add('com-abertura');
   })(document);
 </script>
@@ -99,8 +107,15 @@
         </div>
       </div>
       <div class="stage__frame" id="stage-frame">
-        <img class="stage__photo" id="stage-photo" src="assets/fotos/multiverso-verisure-2025/mul-569656212-1440.jpg"
-             srcset="assets/fotos/multiverso-verisure-2025/mul-569656212-960.jpg 960w, assets/fotos/multiverso-verisure-2025/mul-569656212-1440.jpg 1440w" sizes="100vw" alt="Plenária lotada diante do palco com telões no Multiverso Verisure" width="1440" height="1440" fetchpriority="high">
+        <!-- primeira imagem: a sala audiovisual renderizada no enquadramento inicial da câmera.
+             Aparece na hora; a cena 3D entra por cima quando estiver pronta (e substitui esta imagem
+             sem WebGL, com movimento reduzido ou no modo leve). -->
+        <picture>
+          <source media="(orientation: portrait)" srcset="assets/hero3d/sala-mobile.jpg" width="700" height="1102">
+          <img class="stage__photo stage__poster" id="stage-photo" src="assets/hero3d/sala-1920.jpg"
+               srcset="assets/hero3d/sala-1280.jpg 1280w, assets/hero3d/sala-1920.jpg 1920w" sizes="100vw"
+               alt="Sala de apresentações com painel de LED ao fundo, palco, treliças de iluminação e caixas de som" width="1920" height="1080" fetchpriority="high">
+        </picture>
         <div class="stage__shade" aria-hidden="true"></div>
         <i class="stage__flash" aria-hidden="true"></i>
         <p class="stage__credit" id="stage-credit"></p>
@@ -113,8 +128,8 @@
     <div class="about__grid wrap">
       <div class="about__media" id="about-media"></div>
       <div class="about__txt">
-        <h2 id="about-t" class="h2" data-r="title">Planejamento é trabalho de equipe.</h2>
-        <div class="about__body" data-r="up" data-slot="historia"></div>
+        <h2 id="about-t" class="h2" data-rv>Planejamento é trabalho de equipe.</h2>
+        <div class="about__body" data-rv data-slot="historia"></div>
         <div class="socios" id="socios-bloco" role="group" aria-label="Sócios">
           <div class="socios__row" id="socios" data-r="up"></div>
         </div>
@@ -172,8 +187,8 @@
     <div class="wrap ct__grid">
       <div class="ct__info">
         <img class="ct__logo" src="assets/identidade/tc-assinatura-branca.png" alt="Grupo Telões & Cia" width="676" height="335" loading="lazy" data-r="up">
-        <h2 id="ct-t" class="ct__t" data-r="title" data-txt="contato.chamada">Solicite seu orçamento</h2>
-        <p class="ct__txt" id="ct-txt" data-r="up"></p>
+        <h2 id="ct-t" class="ct__t" data-rv data-txt="contato.chamada">Solicite seu orçamento</h2>
+        <p class="ct__txt" id="ct-txt" data-rv></p>
         <p class="ct__svc" id="ct-svc" aria-live="polite" hidden></p>
         <div class="ct__acts" id="ct-acts" data-r="up"></div>
       </div>
@@ -251,5 +266,6 @@
 <script src="assets/js/player.js"></script>
 <script src="assets/js/site.js"></script>
 <script src="assets/js/apresentacao.js"></script>
+<script src="assets/js/texto.js"></script>
 </body>
 </html>

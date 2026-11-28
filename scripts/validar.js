@@ -152,7 +152,7 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
   const ft = await p.evaluate(() => { const f = document.querySelector('body > footer.ft'); return f && { logo: !!f.querySelector('.ft__logo img[src*="identidade"]'), ig: !!f.querySelector('a[href="https://www.instagram.com/teloeseciaoficial/"]'), mail: !!f.querySelector('a[href="mailto:comercial@teloesecia.com.br"]'), copy: /© 20\d\d Grupo Telões & Cia/.test(f.textContent), tel: /8279|wa\.me/.test(f.innerHTML), alt: f.getBoundingClientRect().height }; });
   ok('Rodapé: logo, Instagram, e-mail e copyright, sem telefone, compacto', ft && ft.logo && ft.ig && ft.mail && ft.copy && !ft.tel && ft.alt < 140, JSON.stringify(ft));
   ok('Nenhum QR Code no site ao vivo', await p.evaluate(() => ![...document.querySelectorAll('img')].some((i) => /assets\/qr\//.test(i.getAttribute('src') || '') && i.getClientRects().length)));
-  ok('Contato: site institucional e Instagram oficiais', await p.evaluate(() => !!document.querySelector('#ct-acts a[href="https://www.teloesecia.com.br/"]') && !!document.querySelector('#ct-acts a[href*="instagram.com/teloeseciaoficial"]')));
+  ok('Contato: Instagram oficial e sem link do site antigo', await p.evaluate(() => !document.querySelector('#ct-acts a[href*="teloesecia.com.br/"]') && !!document.querySelector('#ct-acts a[href*="instagram.com/teloeseciaoficial"]')));
 
   // galeria horizontal
   const g = await p.evaluate(() => { const w = document.getElementById('producoes'); return { top: w.offsetTop, h: w.offsetHeight }; });

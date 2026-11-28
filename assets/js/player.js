@@ -175,8 +175,8 @@
       if (g.itens.length > 1) {
         thumbs = el('div', { class: 'rv__thumbs', role: 'list' });
         g.itens.forEach(function (x, k) {
-          var t = el('button', { class: 'rv__th', type: 'button', role: 'listitem', 'aria-current': k === vi ? 'true' : 'false', 'aria-label': 'Vídeo ' + (k + 1) + ', ' + M.tempo(x.duracao) },
-            [el('b', { text: String(k + 1) }), el('span', { text: M.tempo(x.duracao) })]);
+          var t = el('button', { class: 'rv__th', type: 'button', role: 'listitem', 'aria-current': k === vi ? 'true' : 'false', 'aria-label': 'Vídeo ' + (k + 1) },
+            [el('b', { text: String(k + 1) })]);
           t.addEventListener('click', function () { trocar(k, true); });
           thumbs.appendChild(t);
         });
@@ -186,11 +186,8 @@
         var lista = el('div', { class: 'rv__more-row' });
         grupos.forEach(function (o, k) {
           if (k === gi) return;
-          var ov = o.itens[0];
           var c = el('button', { class: 'rv__card', type: 'button', 'aria-label': 'Ver vídeos de ' + M.nomeEvento(o.slug) }, [
-            el('span', { text: M.nomeEvento(o.slug) }),
-            el('small', { text: (o.itens.length > 1 ? o.itens.length + ' vídeos' : M.tempo(ov.duracao)) }),
-            el('i', { class: 'arw', 'aria-hidden': 'true' })]);
+            el('span', { text: M.nomeEvento(o.slug) })]);
           c.addEventListener('click', function () { self.evento(k, 0, true, true); });
           lista.appendChild(c);
         });
