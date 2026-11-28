@@ -62,7 +62,8 @@
   }
   function loop(t) {
     requestAnimationFrame(loop);
-    if (pausado || t - ult < (mobile || M.leve ? 66 : 33)) return;
+    // M.heroCobre (site.js): a cena 3D ocupa a tela inteira — o fundo está coberto, não há o que desenhar
+    if (pausado || M.heroCobre || t - ult < (mobile || M.leve ? 66 : 33)) return;
     ult = t; desenhar(t);
   }
   medir();

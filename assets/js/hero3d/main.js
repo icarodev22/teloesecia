@@ -79,6 +79,7 @@ function perfilAparelho(renderer, nivelForcado) {
   return { nivel, gpu, celular, tablet, toque, nucleos, memoria, maxTextura, software };
 }
 
+
 export function iniciar(opts) {
   const { moldura, fotos, estatico } = opts;
   const mobile = matchMedia('(max-width: 860px)').matches;
@@ -98,7 +99,8 @@ export function iniciar(opts) {
   const nivel = perfil.nivel, q = QUALIDADE[nivel];
 
   ANISO.max = renderer.capabilities.getMaxAnisotropy();
-  const amostrasMSAA = Math.min(perfil.celular ? 2 : 4, renderer.capabilities.maxSamples || 0);
+  // MSAA do composer: 4 amostras só até 1× de resolução; acima disso 2 já resolvem as bordas (metade da memória e da banda)
+  const amostrasMSAA = Math.min(perfil.celular || (q.dprDesktop || 1) > 1 ? 2 : 4, renderer.capabilities.maxSamples || 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -120,7 +122,8 @@ export function iniciar(opts) {
   function pixelRatio() {
     const dev = devicePixelRatio || 1;
     const porOrcamento = Math.sqrt(q.orcamentoPixels / Math.max(1, tamanho.w * tamanho.h));
-    const base = Math.min(dev, q.dpr, porOrcamento);
+    const teto = perfil.celular || perfil.tablet ? q.dprMovel : q.dprDesktop;
+    const base = Math.min(dev, teto, porOrcamento);
     return Math.max(0.5, base * din.escala);
   }
   medirMoldura();
@@ -157,6 +160,7 @@ export function iniciar(opts) {
   const forma = { atual: 0 };
   const corAzul = new THREE.Color(COR.blue).lerp(new THREE.Color(COR.blue2), 0.35), corLogo = new THREE.Color(0xbcd0ff);
   const baseLed = sala.ledMat.uniforms.uIntensidade.value;
+  const lateralMats = sala.lateralMats;
 
   /* ---------- pós-processamento (bloom) ---------- */
   let composer = null, bloom = null;
@@ -287,6 +291,7 @@ export function iniciar(opts) {
       if (x >= 1) intro.ativa = false;
     }
 
+    const tA = performance.now();
     const p = window.TCM && typeof window.TCM.heroP === 'number' ? window.TCM.heroP : 0;
     camera.definirRolagem(estatico ? estatico.p : p);
     camera.atualizar(dt, primeiro || estatico);
@@ -303,13 +308,19 @@ export function iniciar(opts) {
 
     const u = sala.ledMat.uniforms; u.uTime.value = tempo;
     u.uIntensidade.value = baseLed * (1 + 0.1 * forma.atual);
-    sala.lateralMats.forEach((m, i) => { m.uniforms.uTime.value = tempo * 0.9 + i * 7; });
+    for (let i = 0; i < lateralMats.length; i++) lateralMats[i].uniforms.uTime.value = tempo * 0.9 + i * 7;
     area.color.copy(corArea.copy(corAzul).lerp(corLogo, forma.atual * 0.45));
     area.intensity = areaBase * luzMestre * (1 + 0.3 * forma.atual);
 
     if (primeiro || ambientePendente) { ambientePendente = false; try { gerarAmbiente(); } catch (e) { /* mantém o ambiente simplificado */ } }
+    const tR = performance.now();
     renderer.info.reset();
+    cronoGPU.inicio();
     if (composer) composer.render(); else renderer.render(cena, camera.cam);
+    cronoGPU.fim();
+    const tF = performance.now();
+    perf.atual += tR - tA; perf.render += tF - tR; perf.n++;
+    if (perf.n >= 60) { perf.mAtual = perf.atual / perf.n; perf.mRender = perf.render / perf.n; perf.atual = perf.render = perf.n = 0; }
 
     if (primeiro) {
       primeiro = false;
@@ -334,15 +345,56 @@ export function iniciar(opts) {
   }
   ouvir(window, 'scroll', () => { if (sobDemanda && visivel) pedir(); }, { passive: true });
   function pedir() { if (!raf && !morto && !perdido) raf = requestAnimationFrame(quadro); }
+  const perf = { atual: 0, render: 0, n: 0, mAtual: 0, mRender: 0 };
+  if (/[?&]perf/.test(location.search)) window.TCHero3DDebug = { cena, renderer, camera, sala, din, WebGLRenderTarget: THREE.WebGLRenderTarget, get composer() { return composer; }, pausar(v) { morto = v; if (!v) pedir(); } };
 
   /*
-   * GOVERNADOR DE QUALIDADE — médias de 1 s, histerese e espera crescente:
-   *  - abaixo do fpsMin do nível por 2 janelas seguidas (ou muito abaixo em 1): desce um degrau;
-   *  - perto do teto por N janelas seguidas: sobe um degrau (N começa em 4 s e dobra, até 32 s,
-   *    sempre que uma subida precisa ser desfeita logo depois — evita oscilação);
-   *  - depois de cada mudança, 1,5 s de estabilização sem medir.
-   * Degraus: resolução interna (−10% / +5%) e efeitos (bloom → reflexo → fragmentos → sombras).
+   * CRONÔMETRO DA GPU (EXT_disjoint_timer_query_webgl2, quando o navegador oferece):
+   * mede quanto a GPU leva para desenhar cada quadro, sem esperar por ela (consultas lidas 2–3 quadros depois).
    */
+  const cronoGPU = (() => {
+    const gl = renderer.getContext();
+    let ext = null;
+    try { ext = renderer.extensions.has('EXT_disjoint_timer_query_webgl2') ? renderer.extensions.get('EXT_disjoint_timer_query_webgl2') : null; } catch (e) { ext = null; }
+    const livres = [], pendentes = [];
+    let ativa = null;
+    const c = { ok: !!ext, soma: 0, n: 0,
+      inicio() {
+        if (!ext || ativa || perdido) return;
+        const q = livres.pop() || gl.createQuery();
+        gl.beginQuery(ext.TIME_ELAPSED_EXT, q); ativa = q;
+      },
+      fim() {
+        if (!ativa) return;
+        gl.endQuery(ext.TIME_ELAPSED_EXT); pendentes.push(ativa); ativa = null;
+        while (pendentes.length) {
+          const q = pendentes[0];
+          if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) break;
+          pendentes.shift();
+          if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) { c.soma += gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; c.n++; }
+          livres.push(q);
+        }
+        if (pendentes.length > 6) livres.push(pendentes.shift());   // GPU muito atrasada: descarta a mais antiga
+      },
+      ler() { const m = c.n ? c.soma / c.n : -1; c.soma = 0; c.n = 0; return m; },
+      reiniciar() { livres.length = 0; pendentes.length = 0; ativa = null; c.soma = 0; c.n = 0; }
+    };
+    return c;
+  })();
+
+  /*
+   * CONTROLADOR DE ESTABILIDADE — decide pelo tempo real de cada quadro:
+   *  - orçamento do quadro = 1000 / fpsTeto do nível (16,7 ms ou 33,3 ms);
+   *  - custo medido = tempo de GPU (cronômetro) quando existe; senão, o intervalo real entre quadros;
+   *  - janelas de 1 s; 2 janelas acima de 85% do orçamento (ou abaixo do fpsMin) → desce um degrau;
+   *    1 janela muito ruim (< 60% do fpsMin) → desce na hora;
+   *  - folga (custo < 55% do orçamento e fps no teto) por N janelas → sobe um degrau
+   *    (N começa em 4 s e dobra, até 32 s, se a subida precisar ser desfeita — sem oscilação);
+   *  - 1,5 s de estabilização sem medir depois de cada ajuste.
+   * Degraus: resolução interna em 4 patamares fixos (100/85/72/60% do teto — poucos realocamentos de buffer)
+   * e só depois efeitos secundários (bloom → reflexo → partículas da logo → sombras).
+   */
+  const PATAMARES = [1, 0.85, 0.72, 0.6];
   const efeitos = [
     { ok: () => din.bloom, faz: () => { din.bloom = false; desmontarComposer(); }, desfaz: () => { din.bloom = true; montarComposer(); } },
     { ok: () => sala.refletor && din.reflexo > 0.3, faz: () => { din.reflexo = 0.3; }, desfaz: () => { din.reflexo = q.reflexo; } },
@@ -351,18 +403,22 @@ export function iniciar(opts) {
   ];
   const chave = rig.luzes.find((l) => l.castShadow) || { castShadow: false };
   const cortes = [];
+  const orcamento = 1000 / q.fpsTeto;
   const gov = {
-    ini: 0, quadros: 0, ruins: 0, boas: 0, critico: 0, espera: 4, ultimaSubida: -1e9, estavelAte: 0, fps: 0,
-    aquecer(t) { this.estavelAte = t + 1500; this.ini = t; this.quadros = 0; },
+    ini: 0, quadros: 0, ruins: 0, boas: 0, critico: 0, espera: 4, ultimaSubida: -1e9, estavelAte: 0, fps: 0, gpu: -1,
+    aquecer(t) { this.estavelAte = t + 1500; this.ini = t; this.quadros = 0; cronoGPU.ler(); },
     medir(t, dtReal) {
       if (t < this.estavelAte) return;
-      if (dtReal > 4000) { this.aquecer(t); return; }         // pausa longa (depurador, aba congelada): recomeça a medir
+      if (dtReal > 4000) { this.aquecer(t); return; }          // pausa longa (depurador, aba congelada)
       this.quadros++;
       const janela = t - this.ini;
       if (janela < 1000) return;
       const fps = this.fps = this.quadros * 1000 / janela;
+      const gpu = this.gpu = cronoGPU.ler();
       this.ini = t; this.quadros = 0;
-      if (fps < q.fpsMin) {
+      const pesado = fps < q.fpsMin || (gpu > 0 && gpu > orcamento * 0.85);
+      const folgado = fps >= q.fpsTeto * 0.92 && (gpu < 0 || gpu < orcamento * 0.55);
+      if (pesado) {
         this.boas = 0; this.ruins++;
         if (this.ruins >= 2 || fps < q.fpsMin * 0.6) {
           this.ruins = 0;
@@ -377,23 +433,26 @@ export function iniciar(opts) {
         }
       } else {
         this.ruins = 0;
-        if (fps >= q.fpsTeto * 0.92) {
+        if (folgado) {
           if (++this.boas >= this.espera) { this.boas = 0; if (subir()) { this.ultimaSubida = t; this.aquecer(t); } }
         } else this.boas = 0;
       }
     }
   };
+  const patamar = () => PATAMARES.indexOf(din.escala);
   function descer(severo) {
     const efeito = efeitos.find((x) => x.ok());
-    const podeEscala = din.escala > q.escalaMin + 1e-3;
+    const i = patamar(), proximo = PATAMARES[i + 1];
+    const podeEscala = proximo !== undefined && proximo >= q.escalaMin - 1e-6;
     if (efeito && (severo || !podeEscala)) { efeito.faz(); cortes.push(efeito); agendarTamanho(); return true; }
-    if (podeEscala) { din.escala = Math.max(q.escalaMin, din.escala - 0.1); agendarTamanho(); return true; }
+    if (podeEscala) { din.escala = proximo; agendarTamanho(); return true; }
     return false;                                              // já no mínimo do nível: mantém estável
   }
   function subir() {
-    if (din.escala < 1) { din.escala = Math.min(1, din.escala + 0.05); agendarTamanho(); return true; }
     const e = cortes.pop();
-    if (e) { e.desfaz(); agendarTamanho(); return true; }
+    if (e) { e.desfaz(); agendarTamanho(); return true; }      // efeitos voltam primeiro (foram os últimos a sair)
+    const i = patamar();
+    if (i > 0) { din.escala = PATAMARES[i - 1]; agendarTamanho(); return true; }
     return false;
   }
 
@@ -427,6 +486,7 @@ export function iniciar(opts) {
     clearTimeout(tPerda);
     perdido = false;
     if (perdas >= 4) { falhar('contexto WebGL instável'); return; }
+    cronoGPU.reiniciar();
     desmontarComposer();
     descer(true);
     montarComposer();
@@ -456,6 +516,15 @@ export function iniciar(opts) {
     canvas.remove();
   }
 
+  /* Texturas carregadas depois (fotos do painel lateral): decodificadas fora da thread principal (img.decode)
+     e enviadas à GPU assim que chegam — e não no quadro em que a foto aparece (era um engasgo visível). */
+  window.__tcTex = (t) => {
+    const im = t.image;
+    const enviar = () => { if (!morto && !perdido) { try { renderer.initTexture(t); } catch (e) { /* envia no uso */ } } };
+    if (im && typeof im.decode === 'function') im.decode().then(enviar, enviar); else setTimeout(enviar, 0);
+  };
+  limpar.push(() => { window.__tcTex = null; });
+
   // a tela entra por trás da sombra do Hero (a interface fica por cima, separada da cena)
   const sombra = moldura.querySelector('.stage__shade');
   moldura.insertBefore(canvas, sombra);
@@ -475,11 +544,11 @@ export function iniciar(opts) {
   // leitura do estado (testes e depuração)
   const estado = () => ({
     camera: camera.estado.atual, forma: forma.atual, nivel, gpu: perfil.gpu, dpr: renderer.getPixelRatio(), escala: din.escala,
-    fps: Math.round(gov.fps), sobDemanda, cortes: cortes.length, bloom: !!composer, msaa: composer ? amostrasMSAA : 'canvas',
+    fps: Math.round(gov.fps), gpuMs: gov.gpu < 0 ? null : +gov.gpu.toFixed(2), cronometroGPU: cronoGPU.ok, sobDemanda, cortes: cortes.length, bloom: !!composer, msaa: composer ? amostrasMSAA : 'canvas',
     chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles,
     texturas: renderer.info.memory.textures, geometrias: renderer.info.memory.geometries, programas: renderer.info.programs.length,
     lotes: lotes.map((l) => l.antes + '→' + l.depois).join(' '),
-    cadeiras: plateia.total, perdas
+    cadeiras: plateia.total, perdas, msAtualizar: +perf.mAtual.toFixed(2), msRender: +perf.mRender.toFixed(2)
   });
   return { comecarIntro, destruir, falhar, estado };
 }

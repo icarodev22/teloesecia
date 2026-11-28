@@ -657,6 +657,8 @@ html.rm .stage__pin { position: relative; }
 /* a imagem inicial é a própria sala no enquadramento da câmera: sem zoom nem deslocamento, para a cena entrar por cima sem salto */
 .stage__poster { --op: 50% 50%; --opm: 50% 50%; }
 html.h3d .stage__poster { transform: none; animation: none !important; }
+/* com a cena 3D já visível, a foto por baixo dela sai da composição (uma camada de tela cheia a menos por quadro) */
+html.h3d-on .stage__poster { visibility: hidden; transition: visibility 0s linear 1s; }
 @media (min-width: 861px) {
   html.h3d .stage { height: 360svh; }
 }

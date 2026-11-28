@@ -23,7 +23,8 @@ const recursos = new Set();
 }
 /* anisotropia máxima do hardware (preenchida pelo main.js antes de criar a cena) */
 export const ANISO = { max: 8 };
-export function guardar(r) { if (r) recursos.add(r); return r; }
+// window.__tcTex: gancho do main.js para decodificar fora da thread principal e enviar à GPU antes do uso
+export function guardar(r) { if (r) { recursos.add(r); if (r.isTexture && window.__tcTex) window.__tcTex(r); } return r; }
 export function descartar() {
   recursos.forEach((r) => { try { r.dispose(); } catch (e) { /* já liberado */ } });
   recursos.clear();

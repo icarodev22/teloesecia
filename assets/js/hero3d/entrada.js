@@ -17,7 +17,8 @@ import { iniciar } from './main.js';
   // aberto direto do computador (file://), o navegador não deixa a cena ler as fotos: o painel lateral fica só com gráficos
   const fotos = (location.protocol === 'file:' || !TC.porUso ? [] : TC.porUso('hero')).map((f) => {
     const u = M.srcset(f);
-    return { id: f.id, src: u.max, w: f.w, h: f.h, cor: f.cor, evento: f.evento };
+    // 960 px bastam para o painel lateral (o 1440 custava 2,25× mais para decodificar e enviar à GPU)
+    return { id: f.id, src: u.src, w: f.w, h: f.h, cor: f.cor, evento: f.evento };
   });
 
   let hero;

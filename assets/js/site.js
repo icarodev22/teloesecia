@@ -208,8 +208,11 @@
     s.setProperty('--is', M.lerp(16, 0, a).toFixed(1) + 'px');
     s.setProperty('--ib', M.lerp(16, 0, a).toFixed(1) + 'px');
     s.setProperty('--rr', M.lerp(24, 0, a).toFixed(1) + 'px');
-    s.setProperty('--ps', (M.lerp(1.06, 1, a) + 0.015 * r).toFixed(4));
-    s.setProperty('--px', (-r * 14).toFixed(1) + 'px');
+    // parallax da foto do Hero: com a cena 3D a foto fica oculta — não há o que mover (evita recálculo de estilo a cada movimento do mouse)
+    if (!com3d()) {
+      s.setProperty('--ps', (M.lerp(1.06, 1, a) + 0.015 * r).toFixed(4));
+      s.setProperty('--px', (-r * 14).toFixed(1) + 'px');
+    }
     s.setProperty('--so', (0.85 + 0.15 * (1 - r) - a * 0.4).toFixed(3));
     s.setProperty('--fs', M.lerp(1, 0.93, b).toFixed(4));
     s.opacity = (1 - b * 0.55).toFixed(3);
@@ -241,12 +244,15 @@
     var h = stage.offsetHeight - innerHeight;
     var p = M.clamp(-stage.getBoundingClientRect().top / Math.max(1, h), 0, 1);
     M.heroP = p;
-    if (!desktop.matches || M.reduz) return;
+    if (!desktop.matches || M.reduz) { M.heroCobre = false; return; }
     if (com3d()) {
       st.a = M.clamp(p / 0.1, 0, 1);
       st.c = M.clamp(p / 0.16, 0, 1);
       st.b = M.clamp((p - 0.9) / 0.1, 0, 1);
+      // moldura aberta cobrindo a tela inteira: o fundo animado (fundo.js) fica invisível e pode parar
+      M.heroCobre = st.a >= 1 && st.b <= 0 && p < 1;
     } else {
+      M.heroCobre = false;
       st.a = M.clamp(p / 0.45, 0, 1);
       st.c = st.a;
       st.b = M.clamp((p - 0.5) / 0.5, 0, 1);
