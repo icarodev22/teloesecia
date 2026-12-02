@@ -100,15 +100,16 @@ export const LED = {
  *  high:   desktops e tablets bons — resolução interna e sombras um pouco menores.
  *  medium: celulares e computadores com GPU integrada — sem bloom, reflexo leve.
  *  low:    aparelhos de entrada — sem reflexo nem sombras dinâmicas, 30 fps estáveis.
- * dprDesktop / dprMovel: teto da resolução interna (pixel ratio) — nunca a densidade física da tela;
+ * dprDesktop: teto do pixel ratio no computador; ladoMovel: lado maior do buffer interno em celular/tablet
+ *   (ex.: 1600 px num iPhone de 844 pt = 1,9×), limitado à densidade real da tela. Piso global: 1080 px no lado maior;
  * orcamentoPixels: máximo de pixels do canvas (limita telas muito grandes);
  * reflexo: resolução do espelho do piso em relação ao canvas; plateia: densidade da plateia (plateia.js);
  * fpsMin: abaixo disso a qualidade desce; fpsTeto: limite de quadros (economia de bateria e calor);
  * escalaMin: piso da resolução dinâmica (fração do dpr do nível).
  */
 export const QUALIDADE = {
-  ultra: { dprDesktop: 1.5, dprMovel: 1, orcamentoPixels: 5.2e6, reflexo: 0.6, bloom: true, sombras: true, mapaSombra: 2048, detalhes: 1, ripas: 1, fragmentos: 1, plateia: 'alto', fpsMin: 52, fpsTeto: 60, escalaMin: 0.7 },
-  high: { dprDesktop: 1, dprMovel: 1, orcamentoPixels: 3.6e6, reflexo: 0.45, bloom: true, sombras: true, mapaSombra: 1024, detalhes: 1, ripas: 1, fragmentos: 1, plateia: 'alto', fpsMin: 48, fpsTeto: 60, escalaMin: 0.7 },
-  medium: { dprDesktop: 0.85, dprMovel: 0.75, orcamentoPixels: 2.2e6, reflexo: 0.3, bloom: false, sombras: true, mapaSombra: 1024, detalhes: 1, ripas: 1, fragmentos: 0.7, plateia: 'alto', fpsMin: 40, fpsTeto: 60, escalaMin: 0.7 },
-  low: { dprDesktop: 0.75, dprMovel: 0.6, orcamentoPixels: 1.2e6, reflexo: 0, bloom: false, sombras: false, mapaSombra: 1024, detalhes: 1, ripas: 1, fragmentos: 0.45, plateia: 'medio', fpsMin: 26, fpsTeto: 30, escalaMin: 0.7 }
+  ultra: { dprDesktop: 1.5, ladoMovel: 1920, orcamentoPixels: 5.2e6, reflexo: 0.6, bloom: true, sombras: true, mapaSombra: 2048, detalhes: 1, ripas: 1, fragmentos: 1, plateia: 'alto', fpsMin: 52, fpsTeto: 60, escalaMin: 0.7 },
+  high: { dprDesktop: 1, ladoMovel: 1920, orcamentoPixels: 3.6e6, reflexo: 0.45, bloom: true, sombras: true, mapaSombra: 1024, detalhes: 1, ripas: 1, fragmentos: 1, plateia: 'alto', fpsMin: 48, fpsTeto: 60, escalaMin: 0.7 },
+  medium: { dprDesktop: 0.85, ladoMovel: 1600, orcamentoPixels: 2.2e6, reflexo: 0.3, bloom: false, sombras: true, mapaSombra: 1024, detalhes: 1, ripas: 1, fragmentos: 1, plateia: 'alto', fpsMin: 40, fpsTeto: 60, escalaMin: 0.6 },
+  low: { dprDesktop: 0.75, ladoMovel: 1280, orcamentoPixels: 1.2e6, reflexo: 0, bloom: false, sombras: false, mapaSombra: 1024, detalhes: 1, ripas: 1, fragmentos: 1, plateia: 'medio', fpsMin: 26, fpsTeto: 30, escalaMin: 0.6 }
 };

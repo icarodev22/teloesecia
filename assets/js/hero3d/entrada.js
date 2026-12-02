@@ -32,10 +32,6 @@ import { iniciar } from './main.js';
   }
   window.TCHero3D = hero;
   if (estatico) return;
-  // a aproximação e as luzes da abertura acontecem depois da abertura LED, quando ela existe
-  const comecar = () => hero.comecarIntro();
-  if (window.TC_ABERTURA && html.classList.contains('com-abertura')) {
-    document.addEventListener('tc:abertura-fim', comecar, { once: true });
-    setTimeout(comecar, 9000);
-  } else comecar();
+  // sem abertura: a aproximação discreta e as luzes da própria cena começam no primeiro quadro
+  hero.comecarIntro();
 })();

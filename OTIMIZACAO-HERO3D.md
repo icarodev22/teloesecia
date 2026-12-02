@@ -62,3 +62,48 @@ retoma sem reiniciar), aba oculta simulada (0 quadros), 4 redimensionamentos (se
 - Não testado em aparelhos reais, Safari, Firefox nem Android/iOS reais (só emulação de tela no Chromium).
 - Gestos de rolagem por toque sintéticos não rolam nem o site original neste ambiente (limitação da emulação).
 - Aba oculta foi simulada (evento visibilitychange), não uma troca real de aba.
+
+## Ajustes de 28/11 (tarde)
+- **Abertura removida:** marcação `#intro`, `assets/js/abertura.js`, CSS `.intro`/`html.com-abertura` (incluía o bloqueio de rolagem), `sessionStorage` e os ganchos `TC_ABERTURA`/`tc:abertura-fim` em `site.js` e `hero3d/entrada.js`. O "impacto" do 20.000+ e a aproximação da câmera são animações do próprio Hero e continuam.
+- **Entrada direta:** `hero3d.min.js` começa a baixar no `<head>` (preload) e só executa depois da primeira pintura.
+- **Hero mobile em tela completa:** cena em 100% da largura e 100lvh (sem redimensionar quando a barra do navegador aparece), marco sobre a cena embaixo à esquerda, acima da faixa da barra e das áreas seguras do iOS; celular deitado também em tela cheia. Desktop sem mudança.
+- **Resolução mobile:** tetos 1,5 / 1,25 / 1,0 (high/medium/low; antes 1,0 / 0,75 / 0,6), com o controle adaptativo podendo descer até 60%.
+- **Câmera:** campo vertical máximo 78° em telas muito altas, para o telão caber na largura.
+
+## Nitidez mobile e qualidade adaptativa — 01/12/2026
+**Causa da baixa resolução no celular (medida):** o celular partia de 1,25× (≈ 490 × 1050 px num iPhone 13) e o
+controle adaptativo derrubava a resolução primeiro, até 0,6× (≈ 290 × 630 px), durante o arranque (compilação,
+texturas e rede disputando o aparelho), e quase nunca voltava (exigia 55+ fps sustentados). Além disso a logo
+perdia partículas nos níveis medium/low e a imagem inicial do mobile tinha só 700 × 1102 px.
+
+**Alterações**
+- `config.js`: celular/tablet com alvo pelo **lado maior do buffer** (`ladoMovel` 1920 / 1600 / 1280), limitado à densidade real; logo com 100% das partículas em todos os níveis.
+- `main.js`: **piso de nitidez de 1080 px** no lado maior em qualquer aparelho; efeitos secundários saem antes da
+  nitidez (reflexo → bloom → sombras); nitidez volta primeiro; 3 s de estabilização no arranque; subida com folga real
+  (fps ≥ máx(fpsMin + 6, 85% do teto)); MSAA 2× em celular/tablet.
+- `assets/hero3d/sala-mobile.webp/.jpg`: imagem inicial do mobile refeita da própria cena, 1080 × 2160, no enquadramento de tela cheia (WebP 96 KB).
+- `index.html`: pré-carregamento com prioridade alta do motor 3D e da imagem mobile (WebP).
+- `site.js`: fotos da galeria abaixo do Hero com `loading=lazy` e prioridade baixa (não disputam banda com a cena).
+
+**Resultados (Chromium emulado, sem GPU — ver limitações)**
+
+| Tela | Buffer antes (após 20 s) | Buffer depois (após 20 s) |
+|---|---|---|
+| 375×667 | 281×500 | 607×1080 |
+| 390×844 | 292×633 | 499×1080 |
+| 430×932 | 322×699 | 498×1080 |
+| 768×1024 | 829×1105 | 1036×1382 |
+| 1366×768 | 696×391 | 1080×607 |
+| 1440×900 | 1036×648 | 1080×675 |
+| 1920×1080 | 1382×777 | 1382×777 |
+| 2560×1440 | 2560×1440 | 2560×1440 |
+
+Num aparelho com GPU que aguente, a cena fica no alvo inicial (ex.: 939 × 1600 no iPhone 13) — o piso só vale
+quando o aparelho não aguenta. LCP 1,8–2,3 s no celular com 4G lento (Lighthouse: 1,6 Mbps, 150 ms) e ~0,2–0,4 s
+no desktop; CLS 0 em todos. Memória JS 28–32 MB.
+
+**Limitações:** sem GPU no ambiente: FPS (0–4) e INP medidos aqui refletem renderização por CPU, não aparelhos
+reais. Só Chromium disponível (sem Safari/WebKit nem Firefox; Edge usa o mesmo motor do Chrome, não testado à parte).
+Nenhum aparelho físico testado. O servidor de teste não comprime arquivos: o motor 3D trafega 892 KB; com gzip
+(Vercel) são ~293 KB, então o tempo até a cena 3D no 4G medido aqui (~18 s) é pessimista. A logo oficial existe
+só em 796 × 465 px (o original de 1080 px tem fundo) — para nitidez acima disso no telão é preciso o vetor (SVG/PDF).

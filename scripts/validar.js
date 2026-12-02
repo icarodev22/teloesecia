@@ -40,20 +40,12 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
 
   const t0 = Date.now();
   await p.goto(BASE, { waitUntil: 'domcontentloaded' });
-  ok('Abertura LED ativa no primeiro acesso', await cls(p, 'html', 'com-abertura'));
-  await espera(700); await shot(p, '01-abertura');
-  await p.waitForFunction(() => !document.documentElement.classList.contains('com-abertura'), null, { timeout: 4000 });
-  ok('Abertura termina em ~2 s', Date.now() - t0 < 2700, (Date.now() - t0) + ' ms');
-  await p.reload({ waitUntil: 'domcontentloaded' });
-  ok('Abertura não repete na sessão', !(await cls(p, 'html', 'com-abertura')));
-  const p2 = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
-  await p2.goto(BASE, { waitUntil: 'domcontentloaded' }); await espera(300);
-  await p2.click('.intro__skip'); await espera(400);
-  ok('Botão "Pular abertura"', !(await cls(p2, 'html', 'com-abertura')));
-  await p2.context().close();
+  ok('Sem abertura: o site abre direto no Hero', await p.evaluate(() => !document.getElementById('intro') && !document.documentElement.classList.contains('com-abertura')));
+  await espera(300); await shot(p, '01-entrada');
+  ok('Rolagem liberada desde o início', await p.evaluate(() => getComputedStyle(document.body).overflow !== 'hidden'));
 
   // HERO — marco 20.000
-  ok('Hero: impacto 20.000 inicia após a abertura', await p.evaluate(() => document.documentElement.classList.contains('boom-go') || document.documentElement.classList.contains('boom')));
+  ok('Hero: impacto 20.000 no carregamento', await p.evaluate(() => document.documentElement.classList.contains('boom-go') || document.documentElement.classList.contains('boom')));
   await espera(1900);
   ok('Hero: impacto termina e libera o layout (sem classes residuais)', !(await p.evaluate(() => /boom/.test(document.documentElement.className))));
   const marco = await p.evaluate(() => document.getElementById('stage-t').textContent.replace(/\s+/g, ' ').trim());
@@ -318,7 +310,6 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
   const rc = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
   const r = await rc.newPage();
   await r.goto(BASE); await espera(700);
-  ok('Reduzido: sem abertura', !(await cls(r, 'html', 'com-abertura')));
   ok('Reduzido: sem animação do 20.000 e composição final visível', await r.evaluate(() => !/boom/.test(document.documentElement.className) && getComputedStyle(document.querySelector('.mk__num')).opacity === '1'));
   ok('Reduzido: nenhum vídeo toca sozinho', await r.evaluate(() => [...document.querySelectorAll('video')].every((v) => v.paused)));
   ok('Reduzido: galeria sem fixação (rolagem nativa)', await r.evaluate(() => getComputedStyle(document.querySelector('.works__pin')).position !== 'sticky'));
@@ -326,7 +317,7 @@ const cls = (p, sel, c) => p.evaluate(([s, k]) => document.querySelector(s).clas
   const nc = await browser.newContext({ viewport: { width: 1280, height: 800 }, javaScriptEnabled: false });
   const n = await nc.newPage();
   await n.goto(BASE); await espera(400);
-  ok('Sem JS: hero visível', await n.evaluate(() => getComputedStyle(document.querySelector('.mk__num')).opacity === '1' && getComputedStyle(document.querySelector('.intro')).display === 'none'));
+  ok('Sem JS: hero visível', await n.evaluate(() => getComputedStyle(document.querySelector('.mk__num')).opacity === '1'));
   await nc.close();
 
   await browser.close();

@@ -75,8 +75,8 @@
   var H = TC.hero || {};
   var mk = (TC.hero || {}).marco || {};
   $$('[data-mk]').forEach(function (n) { if (mk[n.dataset.mk]) n.textContent = mk[n.dataset.mk]; });
-  /* O BOOM: roda a cada carregamento completo (não com movimento reduzido),
-     logo após a abertura LED quando ela existe. Sem JS, a composição final já está visível. */
+  /* O BOOM: entrada do 20.000 a cada carregamento (não com movimento reduzido).
+     Sem JS, a composição final já está visível. */
   var html = document.documentElement;
   function boom() {
     if (!html.classList.contains('boom')) return;
@@ -85,7 +85,7 @@
       setTimeout(function () { html.classList.remove('boom', 'boom-go'); }, 1700);
     });
   }
-  if (window.TC_ABERTURA) document.addEventListener('tc:abertura-fim', boom, { once: true }); else boom();
+  boom();
   $$('[data-txt]').forEach(function (n) {
     var v = n.dataset.txt.split('.').reduce(function (o, k) { return o && o[k]; }, TC);
     if (!v) return;
@@ -173,25 +173,24 @@
       }).observe(frame);
     }
     document.addEventListener('visibilitychange', function () { if (document.hidden) clearTimeout(timer); else if (iniciado) agendar(); });
-    // começa depois do carregamento e da abertura/impacto, para não competir com o primeiro quadro
+    // carrossel (só sem 3D): começa depois do carregamento, para não competir com o primeiro quadro
     function depoisDaAbertura() { setTimeout(iniciar, 600); }
-    var aoCarregar = function () {
-      if (window.TC_ABERTURA && document.documentElement.classList.contains('com-abertura')) {
-        document.addEventListener('tc:abertura-fim', depoisDaAbertura, { once: true });
-        setTimeout(iniciar, 9000); // salvaguarda
-      } else depoisDaAbertura();
-    };
-    if (document.readyState === 'complete') aoCarregar(); else addEventListener('load', aoCarregar, { once: true });
+    if (document.readyState === 'complete') depoisDaAbertura(); else addEventListener('load', depoisDaAbertura, { once: true });
     // se a cena 3D não puder rodar, o Hero volta para a imagem + carrossel de fotos
     document.addEventListener('tc:hero3d-falhou', function () { html.classList.remove('h3d', 'h3d-on'); ultimaAssinatura = ''; rolagemHero(); render(); depoisDaAbertura(); });
   })();
 
   /* ---- HERO 3D: carregado depois da primeira imagem (assets/js/hero3d.min.js; fonte em assets/js/hero3d/) ---- */
+  /* O arquivo já começa a baixar no <head> (preload). Aqui ele só é EXECUTADO depois da primeira pintura:
+     a página (marco 20.000+, botões, foto da sala) aparece e rola na hora; a cena entra por cima quando fica pronta. */
   if (com3d()) {
-    var s3d = document.createElement('script');
-    s3d.src = 'assets/js/hero3d.min.js'; s3d.async = true;
-    s3d.onerror = function () { document.dispatchEvent(new CustomEvent('tc:hero3d-falhou', { detail: 'script' })); };
-    document.body.appendChild(s3d);
+    var iniciar3d = function () {
+      var s3d = document.createElement('script');
+      s3d.src = 'assets/js/hero3d.min.js'; s3d.async = true;
+      s3d.onerror = function () { document.dispatchEvent(new CustomEvent('tc:hero3d-falhou', { detail: 'script' })); };
+      document.body.appendChild(s3d);
+    };
+    requestAnimationFrame(function () { setTimeout(iniciar3d, 0); });
   }
 
   // interação de revelação (cursor) + transição de rolagem
@@ -394,7 +393,7 @@
     var row = el('div', { class: 'wk__row' });
     fotos.forEach(function (f, fi) {
       var u = M.srcset(f);
-      var img = el('img', { src: u.src, srcset: u.srcset, sizes: '(max-width: 860px) 80vw, 60vh', alt: f.alt || '', width: f.w, height: f.h, loading: ei === 0 ? 'eager' : 'lazy', decoding: 'async', class: 'is-loading' });
+      var img = el('img', { src: u.src, srcset: u.srcset, sizes: '(max-width: 860px) 80vw, 60vh', alt: f.alt || '', width: f.w, height: f.h, loading: 'lazy', fetchpriority: 'low', decoding: 'async', class: 'is-loading' });  // abaixo do Hero: não disputa banda com a cena 3D
       img.addEventListener('load', function () { img.classList.remove('is-loading'); });
       img.addEventListener('error', function () { img.classList.remove('is-loading'); img.style.visibility = 'hidden'; });
       if (img.complete && img.naturalWidth) img.classList.remove('is-loading');
@@ -609,8 +608,5 @@
   }
 
   /* =================== REVELAÇÕES =================== */
-  if (window.TC_ABERTURA) {
-    M.revelar(document, function (n) { return !n.closest('.stage'); });
-    document.addEventListener('tc:abertura-fim', function () { M.revelar(); }, { once: true });
-  } else M.revelar();
+  M.revelar();
 })();

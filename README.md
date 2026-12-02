@@ -17,7 +17,6 @@ Parâmetros úteis no endereço:
 | Parâmetro | Efeito |
 |---|---|
 | `?revisao` | Mostra a lista do conteúdo que ainda falta. |
-| `?semabertura` | Pula a abertura LED. |
 | `#apresentacao` | Abre direto a apresentação comercial. |
 | `#video/<id>` e `#motion/<id>` | Abrem um vídeo ou motion específico. |
 
@@ -102,7 +101,7 @@ Vídeos e motions com `pendente: true` (ou sem `evento`) ficam cadastrados e gua
 
 ## Direção visual (v3 — estrutura fluida)
 
-- **Fundo escuro contínuo.** Por trás de tudo há linhas finas e lentas que seguem o traço da assinatura T&C. Os quadrados luminosos ficam reservados à abertura LED.
+- **Fundo escuro contínuo.** Por trás de tudo há linhas finas e lentas que seguem o traço da assinatura T&C.
 - **Superfícies azuis com bordas orgânicas.** Aparecem só em dois pontos: Soluções e Contato, cada uma com um recorte assimétrico próprio.
 - **Sobreposições controladas.** A terceira fotografia de Nossa História avança sobre a superfície de Soluções, e a fotografia de Soluções ultrapassa o topo da superfície azul.
 - **Bordas arredondadas.**
@@ -161,7 +160,7 @@ O espaçamento entre letras é de −0,03 a −0,04 em nos títulos e próximo d
      - O arquivo da logo tem 796 × 465 px. Se chegar um vetor oficial, basta trocar o arquivo e atualizar `FORMACAO.proporcao` (altura/largura).
    - **Painéis verticais:** o da esquerda passa as fotos com uso `hero` (com o crédito do evento no canto do Hero); o da direita, composições abstratas em shader (fitas que se cruzam com partículas, feixes de linhas, quadros em perspectiva, faixas com varredura, matriz de pontos em onda).
    - **Câmera:** `assets/js/hero3d/config.js` concentra trajetória, campo de visão, amortecimento, cores, programação do telão e níveis de qualidade. A rolagem do `.stage` (360svh no desktop, 240svh no mobile) define o alvo do percurso, e a câmera o alcança com amortecimento: para quando a rolagem para e volta quando ela volta. No desktop a moldura se abre logo no início, o marco sai de cena, a câmera, baixa e com lente aberta, avança pelo espaço livre com leve desvio lateral até um enquadramento próximo ao palco e, no fim, o Hero recua para revelar Nossa História. O cursor desloca levemente o olhar.
-   - **Abertura:** a sala renderizada (`assets/hero3d/sala-*.jpg`, gerada da própria cena) aparece na hora; a cena 3D entra por cima quando fica pronta, com aproximação discreta e luzes subindo, depois da abertura LED.
+   - **Abertura:** a sala renderizada (`assets/hero3d/sala-*.jpg`, gerada da própria cena) aparece na hora; a cena 3D entra por cima quando fica pronta, com aproximação discreta e luzes subindo. Não há tela de abertura: o site abre direto no Hero (removida em 28/11).
    - **Qualidade de renderização (27/11, segundo as skills Threejs skills main e teloes-hero3d-render; three.js r170 mantido):**
      - *Antialiasing:* `antialias: true` no canvas; no nível alto, o composer usa render target próprio `HalfFloat` com MSAA ×4 (o antialias do canvas não chega aos buffers do composer). O SMAA foi testado: com MSAA a diferença nas bordas foi de 0,4/255 e ele tirava ~18% da nitidez do telão, então não entra no bundle (a importação embutia ~75 KB de texturas de consulta). Para reativar, veja o comentário em `montarComposer()` no `main.js`.
      - *Saneamento HDR:* um passe antes do bloom descarta NaN e limita picos (> 64). Brilhos especulares extremos estouravam o `HalfFloat` e o bloom os espalhava como manchas pretas. As lentes têm rugosidade mínima de 0,14 pelo mesmo motivo.
@@ -199,12 +198,12 @@ O espaçamento entre letras é de −0,03 a −0,04 em nos títulos e próximo d
    - **Alternativas:** sem WebGL 2, no modo leve (até 2 núcleos, pouca memória, economia de dados) ou com `?sem3d`, fica a imagem da sala seguida do carrossel de fotos com crossfade. Com movimento reduzido, fica só a imagem estática, e a rolagem nunca é bloqueada. Se o contexto WebGL cair, o site volta sozinho para essa alternativa.
    - **Editar a cena:** os fontes estão em `assets/js/hero3d/`. Depois de mudar, rode `npm install` e `npm run build:hero3d`. Para refazer as imagens iniciais, abra `?semabertura&cena-estatica=0` e capture o quadro da moldura (`?cena-estatica=0.5` mostra o meio do percurso).
 1b. **Hero THE STAGE + marco 20.000.** Fotografia real em moldura arredondada e a composição "Mais de / 20.000+ / eventos pelo Brasil." (texto editável em `hero.marco`, no `dados.js`).
-   - **Impacto (cerca de 1,5 s):** logo após a abertura LED, ou já no início quando ela não roda, o número entra levemente ampliado, com revelação por máscara, e se acomoda na posição final. Um brilho azul discreto acompanha a entrada, e a luz do fundo reage.
+   - **Impacto (cerca de 1,5 s):** no carregamento, o número entra levemente ampliado, com revelação por máscara, e se acomoda na posição final. Um brilho azul discreto acompanha a entrada, e a luz do fundo reage.
    - Na sequência entram "Mais de", "eventos pelo Brasil.", os botões e o header.
    - Não há contador de 0 a 20.000. A animação usa só transform, opacity e clip-path, sem filtros pesados.
    - O impacto se repete a cada carregamento completo da página, mas não com movimento reduzido. Sem JavaScript, a composição final aparece direto. Se o script falhar, uma salvaguarda revela tudo em 4,5 s.
    - **Sem vídeo (desde 22/11).** O vídeo de bastidores foi retirado do Hero junto com o elemento, os botões, a lógica de reprodução, os observadores, os estilos e o cadastro `bastidores`. Nada de vídeo é baixado ao abrir a página. Não entrou nenhum elemento no lugar.
-   - **Carrossel de fundo (desde 26/11).** As fotos com uso `hero` passam sozinhas, em loop, a cada 6 s, com crossfade de 1,6 s (a nova surge por cima da anterior). O slide 1 é o `<img>` do HTML, então aparece na hora, também sem JS. Cada slide seguinte só entra depois de baixado e decodificado, e o próximo é pré-carregado. O carrossel começa depois da abertura e do impacto, pausa fora da tela e com a aba oculta, e com movimento reduzido fica parado no slide 1. Enquadramento por foto: `posicao` (desktop) e `posicaoMobile`. O crédito do evento acompanha o slide e some nas fotos sem evento.
+   - **Carrossel de fundo (desde 26/11).** As fotos com uso `hero` passam sozinhas, em loop, a cada 6 s, com crossfade de 1,6 s (a nova surge por cima da anterior). O slide 1 é o `<img>` do HTML, então aparece na hora, também sem JS. Cada slide seguinte só entra depois de baixado e decodificado, e o próximo é pré-carregado. O carrossel (só sem a cena 3D) começa depois do carregamento, pausa fora da tela e com a aba oculta, e com movimento reduzido fica parado no slide 1. Enquadramento por foto: `posicao` (desktop) e `posicaoMobile`. O crédito do evento acompanha o slide e some nas fotos sem evento.
    - O movimento do cursor desloca de leve a fotografia.
    - Ao rolar, o recorte se expande e a imagem recua para revelar a seção seguinte.
    - No mobile, a composição é própria: o marco e, logo abaixo, a fotografia.

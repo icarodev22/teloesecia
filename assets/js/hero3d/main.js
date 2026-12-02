@@ -100,7 +100,7 @@ export function iniciar(opts) {
 
   ANISO.max = renderer.capabilities.getMaxAnisotropy();
   // MSAA do composer: 4 amostras só até 1× de resolução; acima disso 2 já resolvem as bordas (metade da memória e da banda)
-  const amostrasMSAA = Math.min(perfil.celular || (q.dprDesktop || 1) > 1 ? 2 : 4, renderer.capabilities.maxSamples || 0);
+  const amostrasMSAA = Math.min(perfil.celular || perfil.tablet || (q.dprDesktop || 1) > 1 ? 2 : 4, renderer.capabilities.maxSamples || 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -119,13 +119,24 @@ export function iniciar(opts) {
     tamanho = { w: Math.max(1, Math.round(r.width)), h: Math.max(1, Math.round(r.height)) };
     return tamanho;
   }
-  function pixelRatio() {
+  /*
+   * Resolução interna. Celular/tablet: alvo pelo lado maior do buffer (ladoMovel), não por um DPR fixo —
+   * telas Retina/AMOLED recebem pixels de verdade. Desktop: teto de DPR do nível. Em todos: orçamento de pixels
+   * e PISO DE NITIDEZ de 1080 px no lado maior (ou a resolução nativa, se menor): a resolução dinâmica nunca
+   * deixa a cena abaixo disso — antes ela chegava a 0,6× (≈ 230 × 400 px num iPhone).
+   */
+  const PISO_LADO = 1080;
+  const movel = perfil.celular || perfil.tablet;
+  function pixelRatioCom(escala) {
     const dev = devicePixelRatio || 1;
+    const lado = Math.max(tamanho.w, tamanho.h);
     const porOrcamento = Math.sqrt(q.orcamentoPixels / Math.max(1, tamanho.w * tamanho.h));
-    const teto = perfil.celular || perfil.tablet ? q.dprMovel : q.dprDesktop;
+    const teto = movel ? q.ladoMovel / lado : q.dprDesktop;
     const base = Math.min(dev, teto, porOrcamento);
-    return Math.max(0.5, base * din.escala);
+    const piso = Math.min(dev, PISO_LADO / lado);
+    return Math.max(piso, base * escala);
   }
+  const pixelRatio = () => pixelRatioCom(din.escala);
   medirMoldura();
   renderer.setPixelRatio(pixelRatio());
   renderer.setSize(tamanho.w, tamanho.h, false);
@@ -324,7 +335,7 @@ export function iniciar(opts) {
 
     if (primeiro) {
       primeiro = false;
-      gov.aquecer(agora);
+      gov.aquecer(agora, 3000);
       canvas.classList.add('is-on');
       html.classList.add('h3d-on');
       avisar('tc:hero3d-pronto');
@@ -395,10 +406,10 @@ export function iniciar(opts) {
    * e só depois efeitos secundários (bloom → reflexo → partículas da logo → sombras).
    */
   const PATAMARES = [1, 0.85, 0.72, 0.6];
+  // efeitos secundários saem ANTES da nitidez (reflexo → bloom → sombras); a logo (partículas) nunca é reduzida
   const efeitos = [
-    { ok: () => din.bloom, faz: () => { din.bloom = false; desmontarComposer(); }, desfaz: () => { din.bloom = true; montarComposer(); } },
     { ok: () => sala.refletor && din.reflexo > 0.3, faz: () => { din.reflexo = 0.3; }, desfaz: () => { din.reflexo = q.reflexo; } },
-    { ok: () => din.fragmentos > 0.6 && (q.fragmentos || 1) > 0.5, faz: () => { din.fragmentos = 0.6; formacao.quantidade(0.6); }, desfaz: () => { din.fragmentos = 1; formacao.quantidade(1); } },
+    { ok: () => din.bloom, faz: () => { din.bloom = false; desmontarComposer(); }, desfaz: () => { din.bloom = true; montarComposer(); } },
     { ok: () => din.sombras && chave.castShadow, faz: () => { din.sombras = false; chave.castShadow = false; renderer.shadowMap.needsUpdate = true; }, desfaz: () => { din.sombras = true; chave.castShadow = true; renderer.shadowMap.needsUpdate = true; } }
   ];
   const chave = rig.luzes.find((l) => l.castShadow) || { castShadow: false };
@@ -406,7 +417,9 @@ export function iniciar(opts) {
   const orcamento = 1000 / q.fpsTeto;
   const gov = {
     ini: 0, quadros: 0, ruins: 0, boas: 0, critico: 0, espera: 4, ultimaSubida: -1e9, estavelAte: 0, fps: 0, gpu: -1,
-    aquecer(t) { this.estavelAte = t + 1500; this.ini = t; this.quadros = 0; cronoGPU.ler(); },
+    // estabilização: 3 s depois do primeiro quadro (compilação, envio de texturas e rede ainda disputam o aparelho),
+    // 1,5 s depois de cada ajuste — o arranque não derruba mais a resolução à toa
+    aquecer(t, ms) { this.estavelAte = t + (ms || 1500); this.ini = t; this.quadros = 0; cronoGPU.ler(); },
     medir(t, dtReal) {
       if (t < this.estavelAte) return;
       if (dtReal > 4000) { this.aquecer(t); return; }          // pausa longa (depurador, aba congelada)
@@ -417,7 +430,7 @@ export function iniciar(opts) {
       const gpu = this.gpu = cronoGPU.ler();
       this.ini = t; this.quadros = 0;
       const pesado = fps < q.fpsMin || (gpu > 0 && gpu > orcamento * 0.85);
-      const folgado = fps >= q.fpsTeto * 0.92 && (gpu < 0 || gpu < orcamento * 0.55);
+      const folgado = fps >= Math.max(q.fpsMin + 6, q.fpsTeto * 0.85) && (gpu < 0 || gpu < orcamento * 0.6);
       if (pesado) {
         this.boas = 0; this.ruins++;
         if (this.ruins >= 2 || fps < q.fpsMin * 0.6) {
@@ -443,16 +456,17 @@ export function iniciar(opts) {
   function descer(severo) {
     const efeito = efeitos.find((x) => x.ok());
     const i = patamar(), proximo = PATAMARES[i + 1];
-    const podeEscala = proximo !== undefined && proximo >= q.escalaMin - 1e-6;
-    if (efeito && (severo || !podeEscala)) { efeito.faz(); cortes.push(efeito); agendarTamanho(); return true; }
+    // só conta como degrau se a resolução de fato cair (o piso de 1080 px pode segurá-la)
+    const podeEscala = proximo !== undefined && proximo >= q.escalaMin - 1e-6 && pixelRatioCom(proximo) < pixelRatio() - 0.01;
+    if (efeito) { efeito.faz(); cortes.push(efeito); agendarTamanho(); return true; }
     if (podeEscala) { din.escala = proximo; agendarTamanho(); return true; }
     return false;                                              // já no mínimo do nível: mantém estável
   }
   function subir() {
-    const e = cortes.pop();
-    if (e) { e.desfaz(); agendarTamanho(); return true; }      // efeitos voltam primeiro (foram os últimos a sair)
-    const i = patamar();
+    const i = patamar();                                       // nitidez volta primeiro, efeitos depois
     if (i > 0) { din.escala = PATAMARES[i - 1]; agendarTamanho(); return true; }
+    const e = cortes.pop();
+    if (e) { e.desfaz(); agendarTamanho(); return true; }
     return false;
   }
 
@@ -543,7 +557,7 @@ export function iniciar(opts) {
 
   // leitura do estado (testes e depuração)
   const estado = () => ({
-    camera: camera.estado.atual, forma: forma.atual, nivel, gpu: perfil.gpu, dpr: renderer.getPixelRatio(), escala: din.escala,
+    camera: camera.estado.atual, forma: forma.atual, nivel, gpu: perfil.gpu, dpr: renderer.getPixelRatio(), buffer: [canvas.width, canvas.height], escala: din.escala,
     fps: Math.round(gov.fps), gpuMs: gov.gpu < 0 ? null : +gov.gpu.toFixed(2), cronometroGPU: cronoGPU.ok, sobDemanda, cortes: cortes.length, bloom: !!composer, msaa: composer ? amostrasMSAA : 'canvas',
     chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles,
     texturas: renderer.info.memory.textures, geometrias: renderer.info.memory.geometries, programas: renderer.info.programs.length,
