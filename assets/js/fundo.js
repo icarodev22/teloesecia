@@ -63,7 +63,7 @@
   function loop(t) {
     requestAnimationFrame(loop);
     // M.heroCobre (site.js): a cena 3D ocupa a tela inteira — o fundo está coberto, não há o que desenhar
-    if (pausado || M.heroCobre || t - ult < (mobile || M.leve ? 66 : 33)) return;
+    if (pausado || M.heroCobre || esperando3d || t - ult < (mobile || M.leve ? 66 : 33)) return;
     ult = t; desenhar(t);
   }
   medir();
@@ -71,5 +71,15 @@
   addEventListener('scroll', function () { sy = scrollY; if (M.reduz) desenhar(0); }, { passive: true });
   document.addEventListener('visibilitychange', function () { pausado = document.hidden; });
   window.TCFlow = { pausar: function (v) { pausado = v; } };
+  /* desktop/laptop: enquanto a cena 3D monta (primeiros segundos), o fundo fica parado no primeiro quadro
+     para não disputar a thread principal; volta a animar quando a cena aparece (ou em 5 s). Celular: sem mudança. */
+  var esperando3d = document.documentElement.classList.contains('h3d') && !matchMedia('(hover: none), (pointer: coarse)').matches;
+  if (esperando3d) {
+    desenhar(performance.now());                       // o primeiro quadro aparece normalmente
+    var liberar = function () { esperando3d = false; };
+    document.addEventListener('tc:hero3d-pronto', liberar, { once: true });
+    document.addEventListener('tc:hero3d-falhou', liberar, { once: true });
+    setTimeout(liberar, 5000);
+  }
   if (M.reduz) desenhar(0); else requestAnimationFrame(loop);
 })();

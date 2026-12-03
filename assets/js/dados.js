@@ -239,10 +239,10 @@ window.TC = {
   hero: {
     identificacao: "Grupo Telões & Cia",
     /*
-     * Marco institucional (editável). Texto oficial: "Mais de 20.000 eventos pelo Brasil".
+     * Marco institucional (editável). Texto oficial: "Mais de 20.000 eventos pelo Nordeste" (alterado de "Brasil" em 02/12/2026, a pedido).
      * O "+" é exibido junto ao número; mantenha "Mais de" para não afirmar um número exato.
      */
-    marco: { antes: "Mais de", numero: "20.000", depois: "eventos pelo", destaque: "Brasil" }
+    marco: { antes: "Mais de", numero: "20.000", depois: "eventos pelo", destaque: "Nordeste" }
   },
 
   /*
@@ -263,6 +263,17 @@ window.TC = {
    * marcada com apoio: true (imagem institucional de apoio, sem nome de evento).
    * Sem nenhuma foto disponível, o grupo mostra uma composição neutra.
    */
+  /*
+   * BOX DE ORÇAMENTO (abre em todos os botões "Solicitar orçamento"; envia pelo WhatsApp de contato.whatsapp).
+   * servicos: conferidos com os serviços dos materiais oficiais (lista "solucoes" abaixo).
+   *   "Produção completa" foi pedida pelo cliente, mas não aparece nos materiais oficiais recebidos — confirmar.
+   * deSolucao: qual serviço já vem marcado quando o formulário é aberto a partir de um grupo da seção Soluções.
+   */
+  orcamento: {
+    servicos: ["Estrutura para eventos", "Audiovisual", "Cenografia", "Painéis de LED", "Sonorização", "Iluminação", "Produção completa", "Outros"],
+    deSolucao: { "audiovisual": "Audiovisual", "estruturas": "Estrutura para eventos", "cenografia-stands": "Cenografia", "comunicacao-visual": "Outros", "projetos-suporte": "Outros" }
+  },
+
   solucoes: [
     /*
      * Agrupamentos de navegação (não são nomes oficiais de departamentos).

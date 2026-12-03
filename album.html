@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Álbum de fotos — Grupo Telões & Cia</title>
+<meta name="description" content="Álbum de fotos do Grupo Telões & Cia: estrutura, cenografia, audiovisual, iluminação, painéis de LED e produções.">
+<meta name="theme-color" content="#06090f">
+<link rel="icon" href="assets/identidade/tc-assinatura-branca.png">
+<link rel="preload" href="assets/fonts/Manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/album.css">
+</head>
+<body class="pg-album">
+<a class="skip" href="#galeria">Pular para as fotografias</a>
+
+<!-- HEADER — mesma identidade da página inicial -->
+<header class="hd is-solid" id="hd">
+  <a class="hd__logo" href="index.html" aria-label="Grupo Telões & Cia — página inicial">
+    <img src="assets/identidade/tc-assinatura-branca.png" alt="" width="676" height="335">
+  </a>
+  <nav class="hd__nav" aria-label="Principal">
+    <a href="index.html#sobre">Sobre</a>
+    <a href="index.html#solucoes">Soluções</a>
+    <a href="index.html#producoes">Produções</a>
+    <a href="album.html" aria-current="page" class="is-on">Álbum</a>
+    <a href="index.html#videos">Vídeos</a>
+  </nav>
+  <a class="pill pill--sm hd__voltar" href="index.html"><i class="arw arw--l" aria-hidden="true"></i><span>Voltar ao início</span></a>
+</header>
+
+<main class="ab" id="conteudo">
+  <div class="wrap">
+    <div class="ab__top">
+      <h1 class="ab__t">Álbum de fotos</h1>
+      <p class="ab__n" id="ab-n" aria-live="polite"></p>
+    </div>
+    <div class="ab__cats-wrap">
+      <div class="ab__cats" id="ab-cats" role="tablist" aria-label="Categorias"></div>
+    </div>
+    <div class="ab__gal" id="galeria" role="tabpanel" aria-labelledby="ab-cat-todas" tabindex="-1"></div>
+    <div class="ab__vazio" id="ab-vazio" hidden>
+      <span class="ab__vazio-led" aria-hidden="true"></span>
+      <p class="ab__vazio-t" id="ab-vazio-t"></p>
+      <a class="pill pill--sm" href="index.html"><i class="arw arw--l" aria-hidden="true"></i><span>Voltar ao início</span></a>
+    </div>
+  </div>
+</main>
+
+<footer class="ft">
+  <div class="wrap ft__in">
+    <a class="ft__logo" href="index.html" aria-label="Grupo Telões &amp; Cia — página inicial">
+      <img src="assets/identidade/tc-assinatura-branca.png" alt="" width="676" height="335" loading="lazy" decoding="async">
+    </a>
+    <p class="ft__links"><a href="index.html">Página inicial</a></p>
+    <p class="ft__copy">© <span id="ano">2026</span> Grupo Telões &amp; Cia</p>
+  </div>
+</footer>
+
+<!-- VISUALIZADOR (foto ampliada) -->
+<dialog class="abv" id="ab-viewer" aria-label="Fotografia ampliada">
+  <button class="abv__x" type="button" aria-label="Fechar"><i></i><i></i></button>
+  <button class="abv__nav abv__nav--p" type="button" aria-label="Foto anterior"><i class="arw arw--l" aria-hidden="true"></i></button>
+  <figure class="abv__fig"><img alt=""><figcaption class="abv__cap"></figcaption></figure>
+  <button class="abv__nav abv__nav--n" type="button" aria-label="Próxima foto"><i class="arw" aria-hidden="true"></i></button>
+</dialog>
+
+<script src="assets/js/album-dados.js"></script>
+<script src="assets/js/album.js"></script>
+</body>
+</html>

@@ -197,9 +197,9 @@ O espaçamento entre letras é de −0,03 a −0,04 em nos títulos e próximo d
      - A imagem refletida no piso usa no máximo 1,25 de densidade e 60% (alto) / 45% (médio) do quadro, sem MSAA: como ela é desfocada pela rugosidade, a diferença na imagem final ficou abaixo de 1% dos pixels.
    - **Alternativas:** sem WebGL 2, no modo leve (até 2 núcleos, pouca memória, economia de dados) ou com `?sem3d`, fica a imagem da sala seguida do carrossel de fotos com crossfade. Com movimento reduzido, fica só a imagem estática, e a rolagem nunca é bloqueada. Se o contexto WebGL cair, o site volta sozinho para essa alternativa.
    - **Editar a cena:** os fontes estão em `assets/js/hero3d/`. Depois de mudar, rode `npm install` e `npm run build:hero3d`. Para refazer as imagens iniciais, abra `?semabertura&cena-estatica=0` e capture o quadro da moldura (`?cena-estatica=0.5` mostra o meio do percurso).
-1b. **Hero THE STAGE + marco 20.000.** Fotografia real em moldura arredondada e a composição "Mais de / 20.000+ / eventos pelo Brasil." (texto editável em `hero.marco`, no `dados.js`).
+1b. **Hero THE STAGE + marco 20.000.** Fotografia real em moldura arredondada e a composição "Mais de / 20.000+ / eventos pelo Nordeste." (texto editável em `hero.marco`, no `dados.js`).
    - **Impacto (cerca de 1,5 s):** no carregamento, o número entra levemente ampliado, com revelação por máscara, e se acomoda na posição final. Um brilho azul discreto acompanha a entrada, e a luz do fundo reage.
-   - Na sequência entram "Mais de", "eventos pelo Brasil.", os botões e o header.
+   - Na sequência entram "Mais de", "eventos pelo Nordeste.", os botões e o header.
    - Não há contador de 0 a 20.000. A animação usa só transform, opacity e clip-path, sem filtros pesados.
    - O impacto se repete a cada carregamento completo da página, mas não com movimento reduzido. Sem JavaScript, a composição final aparece direto. Se o script falhar, uma salvaguarda revela tudo em 4,5 s.
    - **Sem vídeo (desde 22/11).** O vídeo de bastidores foi retirado do Hero junto com o elemento, os botões, a lógica de reprodução, os observadores, os estilos e o cadastro `bastidores`. Nada de vídeo é baixado ao abrir a página. Não entrou nenhum elemento no lugar.
@@ -313,7 +313,7 @@ node scripts/validar.js http://localhost:8080/ validacao/ [axe.min.js]
 
 O que elas cobrem:
 - **Abertura:** duração, exibição uma vez por sessão e botão de pular.
-- **Hero:** impacto do 20.000 (início, fim sem resíduos, texto "Mais de 20.000 eventos pelo Brasil"), autoplay silencioso, loop, revelação pelo cursor, som, play/pause e expansão na rolagem.
+- **Hero:** impacto do 20.000 (início, fim sem resíduos, texto "Mais de 20.000 eventos pelo Nordeste"), autoplay silencioso, loop, revelação pelo cursor, som, play/pause e expansão na rolagem.
 - **Header e navegação:** comportamento do header e seção ativa.
 - **Mídias:** separação entre fotos, vídeos e motions; nenhuma imagem ou poster extraído de vídeo; nenhuma fotografia repetida; bloqueio de id e de arquivo duplicados.
 - **Nossa História e Soluções:** proporção das fotos e troca de foto na seleção.
@@ -347,3 +347,18 @@ O validador simula 8 núcleos de CPU, porque em máquinas com 2 núcleos o site 
 10. **Fotos reais** para **Comunicação visual** e **Projetos e suporte técnico** (hoje com composição neutra). **Estruturas** também precisa de foto própria, porque usa uma imagem de apoio.
 11. **Evento da foto do túnel de LED** (`apoio-588916161`). Ela veio no mesmo lote das fotos do CPIIS, mas o evento não aparece na imagem. Por isso não entrou em Produções.
 12. **Edição do CPIIS** nas fotos novas. Os painéis mostram só "CPIIS", sem o "II". Se for a mesma edição do vídeo, troque `evento: "cpiis"` por `"cpiis-2"` nas duas fotos.
+
+## Atualização 02/12/2026 — álbum, orçamento e texto do Hero
+- **Hero:** "Mais de 20.000+ eventos pelo **Nordeste**." (`hero.marco.destaque` em `dados.js`).
+- **Álbum de fotos:** página `album.html` (carregada só quando visitada) + card na página inicial, logo após Produções.
+  Fotos, categorias e capa ficam em `assets/js/album-dados.js` (instruções no topo do arquivo) — sem build.
+  Ainda sem fotografias: a página mostra um estado vazio e o card aparece sem imagem.
+- **Orçamento:** todo botão com `data-orcamento` abre o formulário (`assets/js/orcamento.js`; modal no desktop,
+  painel inferior no celular). A mensagem é montada e enviada ao WhatsApp de `contato.whatsapp`; campos opcionais
+  vazios ficam de fora; nada é armazenado. Opções em `orcamento` no `dados.js`.
+  "Produção completa" foi pedida, mas não aparece nos materiais oficiais — confirmar com o cliente.
+
+## Atualização 02/12/2026 (noite)
+- **Box de orçamento compacto** (440 px no desktop, proporcional no celular): Seu nome, O que você precisa?, Quando?, Onde?, Mais informações → "Solicitar via WhatsApp".
+- **Acesso ao álbum:** desktop com foto à esquerda e título/botão à direita; celular com a foto ocupando o card e o texto sobre ela. Capa: plenária Multiverso Verisure 2025 (`capa` em `album-dados.js`). Galeria segue vazia.
+- **Desktop/laptop — carregamento do 3D em etapas:** montagem da cena, envio de texturas, compilação (inclusive dos shaders do bloom, em paralelo), reflexo de ambiente e um quadro de aquecimento rodam em tarefas separadas antes da cena aparecer; o fundo animado espera a cena. Celular sem mudança. Marcas `h3d:*` no Performance do navegador mostram cada etapa.

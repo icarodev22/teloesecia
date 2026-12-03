@@ -80,8 +80,69 @@ function perfilAparelho(renderer, nivelForcado) {
 }
 
 
+/* todas as texturas usadas pelos materiais da cena (mapas e uniforms) */
+function texturasDaCena(cena) {
+  const vistos = new Set(), lista = [];
+  const add = (t) => { if (t && t.isTexture && !vistos.has(t) && t.image) { vistos.add(t); lista.push(t); } };
+  cena.traverse((o) => {
+    const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    ms.forEach((m) => {
+      for (const k in m) { const v = m[k]; if (v && v.isTexture) add(v); }
+      if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k].value; if (v && v.isTexture) add(v); }
+    });
+  });
+  return lista;
+}
+/* cena temporária com um quad por material dos passes do composer (para compilar os shaders em paralelo) */
+function cenaDosPasses(composer) {
+  let quad = null;
+  const mats = new Set();
+  composer.passes.forEach((p) => {
+    if (p.fsQuad && p.fsQuad._mesh && !quad) quad = p.fsQuad._mesh;
+    if (p.fsQuad && p.fsQuad.material) mats.add(p.fsQuad.material);
+    for (const k in p) {
+      const v = p[k];
+      if (v && v.isMaterial) mats.add(v);
+      else if (Array.isArray(v)) v.forEach((x) => { if (x && x.isMaterial) mats.add(x); });
+    }
+  });
+  if (!quad || !mats.size) return null;
+  const cena = new THREE.Scene();
+  mats.forEach((m) => { const k = quad.clone(); k.material = m; k.frustumCulled = false; cena.add(k); });
+  return cena;
+}
+
+/*
+ * Entrada pública. No desktop/laptop a montagem é ESCALONADA: cada etapa (sala, rig, plateia, lotes,
+ * texturas, shaders, ambiente) roda numa tarefa própria — a página continua respondendo entre elas e não há
+ * um travamento único e longo no carregamento. No celular/tablet o caminho é o mesmo de antes (sem pausas).
+ */
 export function iniciar(opts) {
+  const escalonar = !matchMedia('(hover: none), (pointer: coarse)').matches;
+  const pausa = escalonar ? () => new Promise((r) => setTimeout(r, 0)) : () => null;
+  let api = null, intro = false, encerrado = false;
+  const desistir = (motivo) => { html.classList.remove('h3d', 'h3d-on'); avisar('tc:hero3d-falhou', motivo); };
+  const pronto = montarCena(opts, pausa, escalonar).then((a) => {
+    api = a;
+    if (encerrado) { a.destruir(); return; }
+    if (intro) a.comecarIntro();
+  }, (e) => {
+    if (window.console) console.warn('[T&C hero 3D] indisponível, usando a imagem do Hero:', e);
+    if (!encerrado) desistir(String(e && e.message || e));
+  });
+  return {
+    pronto,
+    comecarIntro() { if (api) api.comecarIntro(); else intro = true; },
+    destruir() { encerrado = true; if (api) api.destruir(); },
+    falhar(m) { encerrado = true; if (api) api.falhar(m); else desistir(m); },
+    estado() { return api ? api.estado() : { carregando: true }; }
+  };
+}
+
+async function montarCena(opts, pausa, escalonar) {
   const { moldura, fotos, estatico } = opts;
+  const marca = (n) => { try { performance.mark('h3d:' + n); } catch (e) { /* sem User Timing */ } };
+  marca('inicio');
   const mobile = matchMedia('(max-width: 860px)').matches;
   const limpar = [];
   const ouvir = (alvo, ev, fn, o) => { alvo.addEventListener(ev, fn, o); limpar.push(() => alvo.removeEventListener(ev, fn, o)); };
@@ -140,23 +201,32 @@ export function iniciar(opts) {
   medirMoldura();
   renderer.setPixelRatio(pixelRatio());
   renderer.setSize(tamanho.w, tamanho.h, false);
+  await pausa();
   const sombraForaDoPalco = () => { renderer.shadowMap.needsUpdate = true; };
 
   /* ---------- cena ---------- */
   const cena = new THREE.Scene();
   const mat = criarMateriais();
   const { area } = construirLuzes(cena, renderer);
+  await pausa();
   const sala = construirSala(cena, mat, q, renderer);
+  await pausa();
   const rig = construirRig(cena, mat, q);
+  await pausa();
   const gSom = construirSom(cena, mat);
   const gOperacao = construirOperacao(cena, mat);
+  await pausa();
   const gLaterais = construirLaterais(cena, mat, q);
+  await pausa();
   const plateia = construirPlateia(cena, mat, q.plateia, sala.grupo);
+  await pausa();
   // lotes: peças estáticas fundidas por material (mesma cena, muito menos chamadas de desenho)
-  const lotes = [sala.grupo, rig.grupo, gSom, gOperacao, gLaterais].map(consolidar);
+  const lotes = [];
+  for (const g of [sala.grupo, rig.grupo, gSom, gOperacao, gLaterais]) { lotes.push(consolidar(g)); await pausa(); }
   cena.traverse((o) => { if (o.isMesh && !o.material.transparent && o.material.type === 'MeshStandardMaterial') o.receiveShadow = true; });
   sombraForaDoPalco();
 
+  await pausa();
   const camera = criarCamera(mobile);
   camera.cam.layers.enable(1);              // camada 1: plateia (fora do reflexo, da captura de ambiente e das sombras)
   camera.redimensionar(tamanho.w, tamanho.h);
@@ -199,6 +269,8 @@ export function iniciar(opts) {
     composer.dispose(); composer = null; bloom = null;   // libera os dois buffers do composer na GPU
   }
   montarComposer();
+  marca('cena-montada');
+  await pausa();
 
   /* ---------- tamanho: aplicado no início do quadro seguinte (sem quadro vazio = sem piscar) ---------- */
   let redimPendente = false, tRedim = 0;
@@ -253,7 +325,7 @@ export function iniciar(opts) {
 
   /* ---------- laço ---------- */
   let raf = 0, visivel = true, ultimo = performance.now(), tempo = estatico ? 14 : 0, introIni = -1;
-  let primeiro = true, morto = false, perdido = false, compilado = false, ambientePendente = false, sobDemanda = false;
+  let primeiro = true, morto = false, perdido = false, compilado = false, ambientePendente = false, ambientePronto = false, aquecido = false, sobDemanda = false;
   const intro = { ativa: !estatico, dur: CAMERA.intro.duracao };
   camera.estado.recuo = intro.ativa ? CAMERA.intro.recuo : 0;
   if (intro.ativa) mestre(0.45); else mestre(1);
@@ -286,6 +358,11 @@ export function iniciar(opts) {
   function quadro(agora) {
     raf = 0;
     if (morto || perdido || !compilado) return;
+    // desktop: o reflexo de ambiente (PMREM) é gerado num quadro só dele, antes do primeiro quadro visível
+    if (primeiro && escalonar && !ambientePronto) {
+      marca('ambiente-ini'); try { gerarAmbiente(); } catch (e) { /* mantém o ambiente simplificado */ } marca('ambiente-fim');
+      ambientePronto = true; pedir(); return;
+    }
     // limite de quadros do nível (ex.: 30 fps no low; 60 fps em telas de 120 Hz)
     if (!primeiro && !estatico && agora - ultimo < intervaloMin) { if (visivel) pedir(); return; }
     const dtReal = agora - ultimo;
@@ -323,7 +400,7 @@ export function iniciar(opts) {
     area.color.copy(corArea.copy(corAzul).lerp(corLogo, forma.atual * 0.45));
     area.intensity = areaBase * luzMestre * (1 + 0.3 * forma.atual);
 
-    if (primeiro || ambientePendente) { ambientePendente = false; try { gerarAmbiente(); } catch (e) { /* mantém o ambiente simplificado */ } }
+    if ((primeiro && !ambientePronto) || ambientePendente) { ambientePendente = false; marca('ambiente-ini'); try { gerarAmbiente(); } catch (e) { /* mantém o ambiente simplificado */ } marca('ambiente-fim'); }
     const tR = performance.now();
     renderer.info.reset();
     cronoGPU.inicio();
@@ -333,8 +410,12 @@ export function iniciar(opts) {
     perf.atual += tR - tA; perf.render += tF - tR; perf.n++;
     if (perf.n >= 60) { perf.mAtual = perf.atual / perf.n; perf.mRender = perf.render / perf.n; perf.atual = perf.render = perf.n = 0; }
 
+    // desktop: um quadro de aquecimento ainda invisível (mapa de sombra, reflexo do piso e alocações de primeira vez)
+    // separa esse custo do quadro em que a cena aparece
+    if (primeiro && escalonar && !aquecido) { aquecido = true; marca('aquecimento'); pedir(); return; }
     if (primeiro) {
       primeiro = false;
+      marca('primeiro-quadro');
       gov.aquecer(agora, 3000);
       canvas.classList.add('is-on');
       html.classList.add('h3d-on');
@@ -544,9 +625,21 @@ export function iniciar(opts) {
   moldura.insertBefore(canvas, sombra);
   // shaders compilados sem travar a página (KHR_parallel_shader_compile quando existe);
   // enquanto isso a imagem do Hero continua na tela
-  const iniciarLaco = () => { if (compilado) return; compilado = true; ultimo = performance.now(); pedir(); };
+  const iniciarLaco = () => { if (compilado) return; compilado = true; marca('shaders-prontos'); ultimo = performance.now(); pedir(); };
+  // desktop: texturas enviadas à GPU uma por tarefa (antes iam todas juntas no primeiro quadro)
+  if (escalonar) {
+    for (const t of texturasDaCena(cena)) { if (morto) break; try { renderer.initTexture(t); } catch (e) { /* envia no uso */ } await pausa(); }
+    marca('texturas-enviadas');
+  }
   let compilacao = null;
-  try { compilacao = renderer.compileAsync ? renderer.compileAsync(cena, camera.cam) : null; } catch (e) { compilacao = null; }
+  try {
+    if (renderer.compileAsync) {
+      const tarefas = [renderer.compileAsync(cena, camera.cam)];
+      // desktop: os shaders do bloom (composer) também compilam em paralelo, e não no primeiro quadro visível
+      if (escalonar && composer) { const extra = cenaDosPasses(composer); if (extra) tarefas.push(renderer.compileAsync(extra, camera.cam)); }
+      compilacao = Promise.all(tarefas);
+    }
+  } catch (e) { compilacao = null; }
   if (compilacao && compilacao.then) {
     compilacao.then(iniciarLaco, iniciarLaco);
     setTimeout(iniciarLaco, 6000);                             // salvaguarda

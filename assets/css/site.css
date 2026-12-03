@@ -845,3 +845,111 @@ html.boom-go .hd { animation: boom-fade 500ms var(--e-out) 950ms both; }
 .pl--limpo.is-bloq .pl__msg { display: grid; background: linear-gradient(0deg, rgba(5, 7, 12, .72), rgba(5, 7, 12, .2)); pointer-events: none; }
 .rv__main.is-in { animation: rv-in 320ms var(--e-out) both; }
 @keyframes rv-in { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+
+/* =================================================================
+   ÁLBUM DE FOTOS — acesso na página inicial
+   desktop: composição editorial (foto à esquerda, título e botão à direita)
+   celular: a foto ocupa o card inteiro, título e botão sobre ela (inferior esquerdo)
+   ================================================================= */
+.alb { position: relative; z-index: 1; padding: clamp(40px, 6vw, 88px) 0 clamp(8px, 2vw, 24px); }
+.alb__card {
+  position: relative; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: stretch;
+  height: clamp(300px, 30vw, 440px); border-radius: var(--r-lg); overflow: hidden; isolation: isolate;
+  background: rgba(13, 19, 34, .7); border: 1px solid var(--line);
+  transition: border-color var(--t-text) var(--e-out), background-color var(--t-text) var(--e-out);
+}
+.alb__card:hover, .alb__card:focus-visible { border-color: rgba(169, 198, 255, .3); background: rgba(17, 26, 46, .78); }
+.alb__card:focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; }
+.alb__media { position: relative; overflow: hidden; background: #070b16; }
+.alb__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; transform: scale(1.001); transition: transform 900ms var(--e-out); }
+.alb__card:hover .alb__media img, .alb__card:focus-visible .alb__media img { transform: scale(1.035); }
+.alb__body { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: clamp(20px, 2vw, 30px); padding: clamp(28px, 3.4vw, 56px); }
+.alb__t { font-family: var(--display); font-size: clamp(30px, 1.8vw + 16px, 50px); font-weight: 500; line-height: 1.02; letter-spacing: -.035em; color: #fff; }
+.alb__go { display: inline-flex; align-items: center; gap: 11px; height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 14.5px; font-weight: 500; color: #fff; transition: background-color var(--t-micro) var(--e-out), border-color var(--t-micro) var(--e-out), color var(--t-micro); }
+.alb__card:hover .alb__go, .alb__card:focus-visible .alb__go { background: #fff; border-color: #fff; color: #07102a; }
+.alb__card:hover .arw, .alb__card:focus-visible .arw { transform: translateX(4px); }
+@media (max-width: 640px) {
+  .alb__card { display: block; height: auto; aspect-ratio: 1 / 1.08; border-radius: var(--r-md); background: #070b16; }
+  .alb__media { position: absolute; inset: 0; }
+  .alb__media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(4, 7, 14, .82) 0%, rgba(4, 7, 14, .5) 24%, rgba(4, 7, 14, 0) 48%); }
+  .alb__body { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 20px 20px; gap: 14px; justify-content: flex-end; }
+  .alb__t { font-size: 28px; }
+  .alb__go { height: 40px; padding: 0 16px; font-size: 14px; gap: 9px; background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .28); }
+}
+
+/* =================================================================
+   BOX DE ORÇAMENTO — modal compacto e centralizado (420–460 px no desktop)
+   ================================================================= */
+html.orc-aberto, html.orc-aberto body { overflow: hidden; }
+.orc {
+  --kb: 0px;
+  position: fixed; inset: 0 0 var(--kb) 0; margin: auto;
+  width: min(440px, calc(100vw - 24px)); max-width: none; max-height: min(calc(var(--vh, 100dvh) - var(--kb) - 24px), 760px); padding: 0;
+  border: 1px solid var(--line-2); border-radius: 20px; background: #0b1120; color: var(--text);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .5); overflow: hidden; color-scheme: dark;
+  opacity: 0; transform: translateY(10px) scale(.98);
+  transition: opacity 220ms var(--e-out), transform 280ms var(--e-out);
+}
+.orc.is-on { opacity: 1; transform: none; }
+.orc::backdrop { background: rgba(2, 4, 10, .66); opacity: 0; transition: opacity 220ms var(--e-out); }
+.orc.is-on::backdrop { opacity: 1; }
+.orc__box { display: flex; flex-direction: column; max-height: inherit; }
+.orc__hd { display: flex; align-items: center; gap: 12px; padding: 16px 14px 4px 22px; }
+.orc__grab { display: none; }
+.orc__t { font-family: var(--display); font-size: 19px; font-weight: 500; letter-spacing: -.02em; color: #fff; outline: none; }
+.orc__x { position: relative; width: 34px; height: 34px; margin-left: auto; flex: none; border-radius: 50%; background: transparent; transition: background-color var(--t-micro); }
+.orc__x:hover, .orc__x:focus-visible { background: rgba(255, 255, 255, .08); }
+.orc__x i { position: absolute; left: 11px; right: 11px; top: 50%; height: 1.5px; background: rgba(255, 255, 255, .72); border-radius: 1px; }
+.orc__x i:first-child { transform: rotate(45deg); }
+.orc__x i:last-child { transform: rotate(-45deg); }
+.orc__body { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 12px 22px 6px; display: grid; gap: 16px; }
+.orc__f { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 7px; }
+.orc__l { padding: 0; font-size: 13px; font-weight: 500; color: rgba(236, 241, 250, .82); }
+.orc__in {
+  width: 100%; height: 42px; padding: 0 13px; border-radius: 11px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .03);
+  font: inherit; font-size: 15px; color: #fff; outline: none; -webkit-appearance: none; appearance: none;
+  transition: border-color var(--t-micro) var(--e-out), background-color var(--t-micro) var(--e-out), box-shadow var(--t-micro) var(--e-out);
+}
+.orc__in::placeholder { color: var(--dim); }
+.orc__in:hover { border-color: rgba(170, 188, 225, .34); }
+.orc__in:focus { border-color: var(--blue-2); background: rgba(59, 108, 242, .06); box-shadow: 0 0 0 3px rgba(59, 108, 242, .2); }
+.orc__in:disabled { opacity: .38; }
+.orc__in--txt { height: auto; min-height: 76px; padding: 10px 13px; line-height: 1.45; resize: none; }
+.orc__in--data { flex: 1 1 150px; min-width: 0; }
+.orc__in--data::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .65; cursor: pointer; }
+.orc__row { display: flex; align-items: center; gap: 8px; }
+.orc__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.orc__chip { position: relative; display: inline-flex; }
+.orc__chip input { position: absolute; inset: 0; opacity: 0; margin: 0; pointer-events: none; }
+.orc__chip label {
+  display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2);
+  font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; white-space: nowrap;
+  transition: background-color var(--t-micro) var(--e-out), border-color var(--t-micro) var(--e-out), color var(--t-micro) var(--e-out);
+}
+.orc__chip label:hover { color: #fff; border-color: rgba(170, 188, 225, .4); }
+.orc__chip input:checked + label { background: var(--blue); border-color: var(--blue-2); color: #fff; }
+.orc__chip input:focus-visible + label { box-shadow: 0 0 0 3px rgba(169, 198, 255, .45); }
+.orc__chip--sw label { height: 42px; border-radius: 11px; padding: 0 14px; }
+.orc__err { font-size: 12.5px; color: #ff9b9b; }
+.orc__err:empty { display: none; }
+.orc__f.tem-erro .orc__in { border-color: rgba(255, 128, 128, .7); }
+.orc__f.tem-erro .orc__chip label { border-color: rgba(255, 128, 128, .45); }
+.orc__ft { padding: 12px 22px 18px; }
+.orc__send {
+  width: 100%; height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border-radius: 999px;
+  background: #fff; color: #07102a; font-size: 14.5px; font-weight: 600;
+  transition: background-color var(--t-micro) var(--e-out), transform 160ms var(--e-out);
+}
+.orc__send svg { width: 20px; height: 20px; fill: #25d366; flex: none; }
+.orc__send:hover { background: #e4ecff; }
+.orc__send:active { transform: scale(.985); }
+.orc__send:focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; }
+/* toque: 16 px nos campos (o iOS não dá zoom), áreas de toque um pouco maiores */
+@media (hover: none), (pointer: coarse) {
+  .orc__in { font-size: 16px; height: 44px; }
+  .orc__chip label { height: 36px; }
+  .orc__chip--sw label { height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orc, .orc::backdrop { transition: none; }
+}

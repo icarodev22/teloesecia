@@ -358,8 +358,9 @@
   }
   TC.solucoes.forEach(function (s, i) {
     var b = el('button', { class: 'svc__btn', type: 'button', id: 'svc-' + i, 'aria-controls': 'svc-det-' + i, 'aria-expanded': 'false', text: s.nome });
-    var cta = el('a', { href: '#contato' }, [el('span', { text: 'Solicitar orçamento' }), el('i', { class: 'arw', 'aria-hidden': 'true' })]);
-    cta.addEventListener('click', function () { definirAssunto(s.nome); });
+    // abre o formulário de orçamento com o serviço do grupo já marcado (sem JS do formulário: vai ao Contato)
+    var cta = el('a', { href: '#contato', 'data-orcamento': '', 'data-orc-solucao': s.id }, [el('span', { text: 'Solicitar orçamento' }), el('i', { class: 'arw', 'aria-hidden': 'true' })]);
+    cta.addEventListener('click', function () { if (!window.TCOrcamento) definirAssunto(s.nome); });
     var det = el('div', { class: 'svc__det', id: 'svc-det-' + i, role: 'region', 'aria-labelledby': 'svc-' + i }, [el('div', null, [
       s.itens ? el('ul', { class: 'svc__itens' }, s.itens.map(function (t) { return el('li', { text: t }); })) : null,
       s.citacao ? el('p', { class: 'svc__cit', text: '“' + s.citacao + '”' }) : null,
@@ -537,7 +538,8 @@
     return 'https://wa.me/' + ct.whatsapp + (msg ? '?text=' + encodeURIComponent(msg) : '');
   }
   if (ct.whatsapp) {
-    principal = el('a', { class: 'cta', href: linkWA(), target: '_blank', rel: 'noopener' }, [
+    // botão de orçamento da seção: abre o formulário (o link direto do WhatsApp fica como alternativa sem JS)
+    principal = el('a', { class: 'cta', href: linkWA(), target: '_blank', rel: 'noopener', 'data-orcamento': '' }, [
       el('span', { html: WA, style: 'display:contents' }),
       el('span', { class: 'cta__t' }, [el('small', { text: 'WhatsApp' }), el('b', { text: ct.whatsappExibicao || ct.whatsapp })]),
       el('span', { class: 'cta__a' }, [el('i', { class: 'arw', 'aria-hidden': 'true' })])
@@ -570,6 +572,26 @@
   if (ct.instagram) ftl.appendChild(el('a', { href: 'https://www.instagram.com/' + ct.instagram + '/', target: '_blank', rel: 'noopener', text: '@' + ct.instagram }));
   if (ct.email) ftl.appendChild(el('a', { href: 'mailto:' + ct.email, text: ct.email }));
   if (!ftl.children.length) ftl.hidden = true;
+
+  /* =================== ÁLBUM DE FOTOS (card) =================== */
+  (function () {
+    var A = window.TC_ALBUM, capa = $('#alb-capa'), card = $('.alb__card');
+    if (!capa || !card) return;
+    if (A && A.capa && A.capa.src) {
+      capa.classList.add('tem-foto');
+      capa.appendChild(el('img', { src: A.capa.src, srcset: A.capa.srcset || '', sizes: '(max-width: 640px) calc(100vw - 40px), 58vw',
+        alt: A.capa.alt || '', loading: 'lazy', decoding: 'async', width: 1440, height: 1440 }));
+    }
+    // a página do álbum só é buscada quando o visitante demonstra intenção (passar o mouse / focar)
+    var pre = false;
+    function prefetch() {
+      if (pre) return; pre = true;
+      var l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'album.html'; document.head.appendChild(l);
+    }
+    card.addEventListener('pointerenter', prefetch, { once: true });
+    card.addEventListener('focus', prefetch, { once: true });
+    card.addEventListener('touchstart', prefetch, { once: true, passive: true });
+  })();
 
   /* =================== LINKS DIRETOS =================== */
   function rota() {
